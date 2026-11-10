@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+*.env
+# file tạm, không push
+r1/_tmp_stubs.py
+*.tmp
+# ảnh/dữ liệu lớn không dùng trong bài
+data_raw/
+*.zip
