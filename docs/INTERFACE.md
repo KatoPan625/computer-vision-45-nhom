@@ -43,12 +43,12 @@ R1 hiện thực:
 - Đạo hàm: `np.gradient` (sai phân trung tâm) trên ảnh đã làm mờ ở `sigma_d`.
 - `R = det(M) - k * trace(M)**2` (Harris & Stephens chuẩn — công thức (1),(2) bị mất trong bản .md, xem `R1_BLOCKERS.md`).
 - `nms_2d`: pixel phải `>=` mọi láng giềng và `>` các láng giềng đứng trước theo thứ tự raster → mỗi đỉnh phẳng chỉ giữ 1 pixel (trước đây góc bàn cờ nằm giữa 4 pixel bị đếm 4 lần); ngoài biên coi là `-inf`.
-- `harris_classic`: ngưỡng `R > thresh_rel * max(R)`; nếu `max(R) <= 1e-12` trả `(0,3)`.
+- `harris_classic`: ngưỡng `R > thresh_rel * max(R)`; nếu `max(R) <= 0` trả `(0,3)`.
 
 ## Điểm còn mở — nhóm cần chốt (hạn 11/11)
 
 1. **Thang ảnh [0,1]** (R1 đề xuất). Ảnh hưởng trực tiếp ngưỡng `T` của `region_growing_classic` (R4) và giá trị tuyệt đối của R / LoG / `log_thresh` (R2). Ai nạp ảnh bằng `cv2.imread` phải chia 255.
-2. **`thresh_rel` của `harris_laplace`** (R2): `max(R)` lấy **theo từng tầng** hay **trên toàn bộ các tầng**? Vì R đã chuẩn hóa `sigma_d**2` nên cả hai đều hợp lệ; cần chọn một và ghi trong notebook.
-3. **Mode biên**: R1 dùng `reflect` cho mọi Gaussian. R2 (`log_normalized`) nên dùng cùng mode. Kiểm chứng loại điểm sát biên/viền đen khi cần.
+2. **`thresh_rel` của `harris_laplace`** (R2, đã chốt 11/11): `max(R)` lấy **theo từng tầng**; dùng `R > thresh_rel * max(R)`, NMS không gian và cực đại LoG theo tỉ lệ. Đã ghi trong notebook.
+3. **Mode biên** (R1/R2 thống nhất): dùng `reflect` cho mọi Gaussian. R2 tính LoG bằng làm mờ rồi `np.gradient` hai lần trên từng trục, `edge_order=1`. Kiểm chứng loại điểm sát biên/viền đen khi cần. R2 dùng ảnh `float64` `[0,1]`, chuẩn hóa ảnh số nguyên `[0,255]` bằng chia 255; các role khác xác nhận riêng.
 4. **`seeds`** (R4/R5): dạng `[(row, col), ...]` hay cho phép seed là vùng (đề: "mỗi tập là một pixel hoặc một vùng liên thông")? Nhãn của vùng i có bằng i không?
 5. **`grid_occupancy`** (A5, R3): đề nói "hàm cho sẵn" nhưng không kèm mã → chờ giảng viên.

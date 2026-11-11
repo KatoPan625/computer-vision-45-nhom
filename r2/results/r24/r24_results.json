@@ -1,0 +1,84 @@
+{
+  "status": "PROVISIONAL_AWAITING_R3_1",
+  "image": "Fixed four rectangles on a gray background, Gaussian sigma=1.0",
+  "shape_a": [
+    128,
+    160
+  ],
+  "shape_b": [
+    384,
+    480
+  ],
+  "image_files": {
+    "original": "anh/r2_a3_original.png",
+    "scaled_3x": "anh/r2_a3_scaled_3x.png",
+    "comparison": "anh/r2_a3_scale_comparison.png"
+  },
+  "png_encoding": "16-bit grayscale; detection and scoring still use original float64 arrays",
+  "resize": "cv2.INTER_LINEAR, factor=3",
+  "transform_row_col": "(3*(row+0.5)-0.5, 3*(col+0.5)-0.5)",
+  "metric": "Directed A->B: fraction of visible projected source points within eps of any B point",
+  "matching": "Euclidean distance <= eps; many-to-one; positions only, no sigma matching",
+  "eps_px_in_b": 3.0,
+  "harris_parameters": {
+    "sigma_i": 2.0,
+    "sigma_d": 1.4,
+    "k": 0.04,
+    "thresh_rel": 0.01
+  },
+  "harris_laplace_parameters": {
+    "sigmas": [
+      1.2,
+      1.44,
+      1.7279999999999998,
+      2.0736,
+      2.4883199999999994,
+      2.9859839999999993,
+      3.583180799999999,
+      4.2998169599999985,
+      5.1597803519999985,
+      6.191736422399997,
+      7.430083706879997,
+      8.916100448255996,
+      10.699320537907195,
+      12.839184645488633,
+      15.40702157458636,
+      18.48842588950363,
+      22.186111067404354,
+      26.623333280885227
+    ],
+    "log_thresh": 0.0,
+    "k": 0.04,
+    "thresh_rel": 0.01
+  },
+  "scale_range_note": "One fixed shared scale sequence for both images; no parameter sweep",
+  "repeatability_module": null,
+  "implementation_sha256": {
+    "r1/r1_harris.py": "5378a0675e6f00d7076e203cb117ae1e6abe5fcd61436753173aca9d414b139b",
+    "r2/r2_harris_laplace.py": "2ca32a52c7c11d815fa648ae9946e75b2c75c051e4aa3f6c4cf11751d3ff6437"
+  },
+  "results": {
+    "harris": {
+      "diagnostic_repeatability": 0.75,
+      "eligible_source_points": 16,
+      "matched_source_points": 12,
+      "points_a": 16,
+      "points_b": 16,
+      "unique_locations_a": 16,
+      "unique_locations_b": 16,
+      "median_nearest_distance_px": 2.8284271247461903,
+      "official_r3_repeatability": null
+    },
+    "harris_laplace": {
+      "diagnostic_repeatability": 0.7878787878787878,
+      "eligible_source_points": 33,
+      "matched_source_points": 26,
+      "points_a": 33,
+      "points_b": 26,
+      "unique_locations_a": 33,
+      "unique_locations_b": 26,
+      "median_nearest_distance_px": 2.8284271247461903,
+      "official_r3_repeatability": null
+    }
+  }
+}
