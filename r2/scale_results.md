@@ -14,13 +14,13 @@
 Chạy từ thư mục gốc dự án:
 
 ```bash
-.venv/bin/python -m r2.check_r24_scale
+.venv/bin/python -m r2.scale_verification
 ```
 
 Sau khi R3 bàn giao, chạy lại với tên module thực tế:
 
 ```bash
-.venv/bin/python -m r2.check_r24_scale --repeatability-module <module_cua_R3>
+.venv/bin/python -m r2.scale_verification --repeatability-module <module_cua_R3>
 ```
 
 Script truyền điểm dạng `(row, col, response)` cho hàm R3, giữ dữ liệu phát hiện gốc trong NPZ. Hàm R3 chưa được gọi hoặc kiểm chứng ở lượt chạy hiện tại; trường `official_r3_repeatability` trong JSON là `null`.

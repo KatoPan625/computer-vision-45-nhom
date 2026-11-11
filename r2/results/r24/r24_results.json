@@ -55,7 +55,7 @@
   "repeatability_module": null,
   "implementation_sha256": {
     "r1/r1_harris.py": "5378a0675e6f00d7076e203cb117ae1e6abe5fcd61436753173aca9d414b139b",
-    "r2/r2_harris_laplace.py": "2ca32a52c7c11d815fa648ae9946e75b2c75c051e4aa3f6c4cf11751d3ff6437"
+    "r2/harris_laplace.py": "2ca32a52c7c11d815fa648ae9946e75b2c75c051e4aa3f6c4cf11751d3ff6437"
   },
   "results": {
     "harris": {
