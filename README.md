@@ -2,8 +2,11 @@
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `bt1_TEN_NHOM.ipynb` | Notebook nộp (tên tạm, chờ xác nhận) — phần R1 đã có output, phần R2–R5 là placeholder |
+| `bt1_TEN_NHOM.ipynb` | Notebook nộp (tên tạm, chờ xác nhận) — R1 và R2.1–R2.4 đã tích hợp; R2.4 chờ số đo chính thức R3.1; các phần khác còn placeholder |
 | `r1/r1_harris.py`, `r1/test_r1_harris.py` | 5 hàm Harris nền (R1) + 20 test |
+| `r2/r2_harris_laplace.py`, `r2/test_r2_harris_laplace.py` | 3 hàm Harris–Laplace (R2.1–R2.3) và kiểm thử |
+| `r2/check_r24_scale.py`, `r2/R2_4_RESULTS.md` | Kiểm chứng phóng 3×, ảnh, số đo độc lập và hướng dẫn nhận hàm R3 |
+| `r2/REVIEW_R2_1_TO_R2_4.md` | Đối chiếu yêu cầu PDF, bằng chứng kiểm tra và phần còn thiếu |
 | `docs/INTERFACE.md` | Chữ ký 15 hàm, quy ước chung, điểm cần chốt — **R2–R5 đọc trước** |
 | `R1_BLOCKERS.md` | Việc đang chờ role khác |
 | `Computer_Vision_45.pdf` | Đề bài gốc |
@@ -37,6 +40,22 @@ import sys; sys.path.insert(0, "r1")
 from r1_harris import gaussian_blur, harris_response, nms_2d, harris_classic
 pts = harris_classic(img)        # (N,3): (row, col, response), giảm dần
 ```
+
+## Kiểm tra R2.1–R2.4 (Linux/macOS)
+
+Chạy từ thư mục gốc:
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m r2.check_r24_scale
+.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace bt1_TEN_NHOM.ipynb
+```
+
+Notebook chứa trực tiếp ba hàm R2 và kiểm chứng A3, không cần import module R2 khi nộp.
+Ngưỡng Harris–Laplace được lấy theo từng tầng; Gaussian dùng `reflect`, ảnh xám `[0,1]`.
+Số đo độc lập A→B hiện tại: Harris `12/16 = 0.750000`, Harris–Laplace `26/33 = 0.787879`, dung sai 3 px trong B.
+Chưa có hàm `repeatability` R3.1 trong repo: xem `r2/R2_4_RESULTS.md` để chạy lại với hàm chính thức.
+R2.5–R2.6 và các phần R3–R5 chưa được hoàn thiện trong nhánh này.
 
 ## Quy trình nhóm
 

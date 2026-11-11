@@ -1,0 +1,162 @@
+"""Kiểm tra phép đo A3, dữ liệu bàn giao và bản cài đặt trong notebook."""
+
+import ast
+import hashlib
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from r1.r1_harris import harris_classic
+from r2.check_r24_scale import _diagnostic_matches, _transform
+from r2.r2_harris_laplace import harris_laplace
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "r2/results/r24"
+
+
+def test_resize_transform_uses_pixel_centers_and_row_col_order():
+    np.testing.assert_array_equal(_transform(0, 0), (1, 1))
+    np.testing.assert_array_equal(_transform(127, 159), (382, 478))
+    np.testing.assert_array_equal(_transform(0.5, 2.5), (2.5, 8.5))
+
+
+def test_diagnostic_uses_visible_sources_and_inclusive_euclidean_distance():
+    source = np.array([[0, 0, 1], [2, 3, 1], [1, 1, 1], [100, 100, 1]])
+    target = np.array([[1, 1, 1], [10, 10, 1]])
+    summary, distances, visible = _diagnostic_matches(source, target, (20, 20))
+    np.testing.assert_array_equal(visible, [True, True, True, False])
+    np.testing.assert_allclose(distances, [0, 3, np.sqrt(18)])
+    assert summary["eligible_source_points"] == 3
+    assert summary["matched_source_points"] == 2
+    assert summary["diagnostic_repeatability"] == 2 / 3
+    below_eps, _, _ = _diagnostic_matches(
+        source, target, (20, 20), eps=np.nextafter(3.0, 0.0),
+    )
+    assert below_eps["matched_source_points"] == 1
+
+
+def test_diagnostic_checks_target_pixel_center_boundaries():
+    source = np.array([
+        [-1 / 3, -1 / 3, 1], [1, 2, 1],
+        [-0.34, 0, 1], [1.01, 2, 1], [1, 2.01, 1],
+    ])
+    target = np.array([[0, 0, 1], [4, 7, 1]])
+    summary, distances, visible = _diagnostic_matches(source, target, (5, 8))
+    np.testing.assert_array_equal(visible, [True, True, False, False, False])
+    np.testing.assert_array_equal(distances, [0, 0])
+    assert summary["diagnostic_repeatability"] == 1
+
+
+def test_diagnostic_allows_many_to_one_and_ignores_scale_and_response():
+    source = np.array([[0, 0, 2, 0.1], [0, 0, 5, 0.9]])
+    target = np.array([[1, 1, 100, 0]])
+    summary, distances, _ = _diagnostic_matches(source, target, (20, 20))
+    np.testing.assert_array_equal(distances, [0, 0])
+    assert summary["matched_source_points"] == 2
+    assert summary["diagnostic_repeatability"] == 1
+
+
+@pytest.mark.parametrize("source,target", [
+    (np.empty((0, 4)), np.array([[1, 1, 1, 1]])),
+    (np.array([[0, 0, 1]]), np.empty((0, 3))),
+    (np.array([[100, 100, 1]]), np.array([[1, 1, 1]])),
+])
+def test_diagnostic_empty_or_invisible_data_is_not_a_success(source, target):
+    summary, _, _ = _diagnostic_matches(source, target, (20, 20))
+    assert summary["diagnostic_repeatability"] == 0
+    assert summary["matched_source_points"] == 0
+
+
+def test_saved_experiment_has_current_implementations_and_actual_threefold_resize():
+    report = json.loads((RESULTS / "r24_results.json").read_text())
+    for name, expected in report["implementation_sha256"].items():
+        assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected
+    with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
+        image_a, image_b = data["image_a"], data["image_b"]
+        assert image_a.dtype == image_b.dtype == np.float64
+        assert list(image_a.shape) == report["shape_a"] == [128, 160]
+        assert list(image_b.shape) == report["shape_b"] == [384, 480]
+        np.testing.assert_array_equal(image_b, cv2.resize(
+            image_a, None, fx=3, fy=3, interpolation=cv2.INTER_LINEAR,
+        ))
+        np.testing.assert_allclose(data["sigmas"], 1.2 * 1.2 ** np.arange(18))
+        assert np.all((0 <= image_a) & (image_a <= 1))
+        assert np.all((0 <= image_b) & (image_b <= 1))
+
+
+@pytest.mark.parametrize("method", ["harris", "harris_laplace"])
+def test_saved_points_and_measurements_reproduce_independently(method):
+    report = json.loads((RESULTS / "r24_results.json").read_text())
+    summary = report["results"][method]
+    with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
+        source, target = data[method + "_a"], data[method + "_b"]
+        params = report[method + "_parameters"].copy()
+        for suffix in ("a", "b"):
+            detected = (
+                harris_classic(data["image_" + suffix], **params)
+                if method == "harris"
+                else harris_laplace(data["image_" + suffix], **params)
+            )
+            np.testing.assert_allclose(detected, data[method + "_" + suffix], atol=0)
+        # Đối chiếu bằng vòng lặp độc lập, không gọi lại ánh xạ hoặc hàm đo đang kiểm tra.
+        height, width = data["image_b"].shape
+        visible, distances = [], []
+        for row, col in source[:, :2]:
+            projected_row, projected_col = 3 * row + 1, 3 * col + 1
+            inside = 0 <= projected_row <= height - 1 and 0 <= projected_col <= width - 1
+            visible.append(inside)
+            if inside:
+                distances.append(min((
+                    np.hypot(projected_row - other_row, projected_col - other_col)
+                    for other_row, other_col in target[:, :2]
+                ), default=np.inf))
+        np.testing.assert_array_equal(visible, data[method + "_eligible"])
+        np.testing.assert_allclose(distances, data[method + "_distances"], atol=1e-14)
+        matched = sum(distance <= report["eps_px_in_b"] for distance in distances)
+        assert summary["points_a"] == len(source)
+        assert summary["points_b"] == len(target)
+        assert summary["eligible_source_points"] == len(distances)
+        assert summary["matched_source_points"] == matched
+        assert summary["diagnostic_repeatability"] == matched / len(distances)
+        if report["status"] == "PROVISIONAL_AWAITING_R3_1":
+            assert report["repeatability_module"] is None
+            assert summary["official_r3_repeatability"] is None
+
+
+@pytest.mark.parametrize("name,key", [
+    ("r2_a3_original.png", "image_a"), ("r2_a3_scaled_3x.png", "image_b"),
+])
+def test_exported_images_preserve_shape_and_sixteen_bit_intensities(name, key):
+    image = cv2.imread(str(ROOT / "anh" / name), cv2.IMREAD_UNCHANGED)
+    assert image is not None and image.dtype == np.uint16
+    with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
+        assert image.shape == data[key].shape
+        np.testing.assert_array_equal(image, np.rint(65535 * data[key]).astype(np.uint16))
+
+
+def test_notebook_embeds_current_r2_functions_and_saved_outputs():
+    notebook = json.loads((ROOT / "bt1_TEN_NHOM.ipynb").read_text())
+    cells = {cell["id"]: cell for cell in notebook["cells"]}
+    embedded = ast.parse("".join(cells["r2-implementation"]["source"]))
+    module = ast.parse((ROOT / "r2/r2_harris_laplace.py").read_text())
+    names = {"scale_pyramid", "log_normalized", "harris_laplace"}
+    for name in names:
+        actual = next(node for node in embedded.body if isinstance(node, ast.FunctionDef) and node.name == name)
+        expected = next(node for node in module.body if isinstance(node, ast.FunctionDef) and node.name == name)
+        assert ast.dump(actual) == ast.dump(expected)
+    assert not any(
+        isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(("r1", "r2"))
+        for node in ast.walk(embedded)
+    )
+    code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
+    assert [cell["execution_count"] for cell in code_cells] == list(range(1, len(code_cells) + 1))
+    assert not any(output["output_type"] == "error" for cell in code_cells for output in cell["outputs"])
+    check = cells["r2-a3-scale-check"]
+    assert any("image/png" in output.get("data", {}) for output in check["outputs"])
+    text = "".join("".join(output.get("text", [])) for output in check["outputs"])
+    assert "0.750000" in text and "0.787879" in text
+    assert "CHỜ R3.1" in text
