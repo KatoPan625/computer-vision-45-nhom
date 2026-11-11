@@ -1,7 +1,7 @@
 """Kiểm chứng tỉ lệ R2.4/A3 có thể tái lập; số đo chẩn đoán chưa thay thế R3.1.
 
 Chạy từ thư mục gốc dự án:
-    .venv/bin/python -m r2.check_r24_scale
+    .venv/bin/python -m r2.scale_verification
 Truyền --repeatability-module <module> sau khi R3 bàn giao phần cài đặt.
 """
 
@@ -17,7 +17,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from r1.r1_harris import harris_classic
-from r2.r2_harris_laplace import harris_laplace, scale_pyramid
+from r2.harris_laplace import harris_laplace, scale_pyramid
 
 
 FACTOR = 3
@@ -158,7 +158,7 @@ def main():
         "repeatability_module": args.repeatability_module,
         "implementation_sha256": {
             name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-            for name in ("r1/r1_harris.py", "r2/r2_harris_laplace.py")
+            for name in ("r1/r1_harris.py", "r2/harris_laplace.py")
         },
         "results": results,
     }

@@ -1,7 +1,7 @@
 """Kiểm thử R2.1 scale_pyramid, R2.2 log_normalized và R2.3 harris_laplace.
 Chạy từ thư mục gốc dự án:
 
-    .venv/bin/python -m pytest r2/test_r2_harris_laplace.py -v
+    .venv/bin/python -m pytest r2/test_harris_laplace.py -v
 
 Quy ước: sigma0 và xi là số thực hữu hạn, sigma0 > 0, xi > 1;
 n_levels là số nguyên >= 1, không nhận bool. Sai kiểu báo TypeError;
@@ -36,8 +36,8 @@ import numpy as np
 from numpy.testing import assert_allclose
 import pytest
 
-import r2_harris_laplace as r2_module
-from r2_harris_laplace import scale_pyramid
+import harris_laplace as r2_module
+from harris_laplace import scale_pyramid
 
 
 def test_scale_pyramid_signature_and_defaults():

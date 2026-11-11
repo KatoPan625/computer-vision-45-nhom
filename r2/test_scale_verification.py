@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 
 from r1.r1_harris import harris_classic
-from r2.check_r24_scale import _diagnostic_matches, _transform
-from r2.r2_harris_laplace import harris_laplace
+from r2.scale_verification import _diagnostic_matches, _transform
+from r2.harris_laplace import harris_laplace
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,7 +142,7 @@ def test_notebook_embeds_current_r2_functions_and_saved_outputs():
     notebook = json.loads((ROOT / "bt1_TEN_NHOM.ipynb").read_text())
     cells = {cell["id"]: cell for cell in notebook["cells"]}
     embedded = ast.parse("".join(cells["r2-implementation"]["source"]))
-    module = ast.parse((ROOT / "r2/r2_harris_laplace.py").read_text())
+    module = ast.parse((ROOT / "r2/harris_laplace.py").read_text())
     names = {"scale_pyramid", "log_normalized", "harris_laplace"}
     for name in names:
         actual = next(node for node in embedded.body if isinstance(node, ast.FunctionDef) and node.name == name)
@@ -153,7 +153,12 @@ def test_notebook_embeds_current_r2_functions_and_saved_outputs():
         for node in ast.walk(embedded)
     )
     code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
-    assert [cell["execution_count"] for cell in code_cells] == list(range(1, len(code_cells) + 1))
+    # R2.5-R2.6 append executed cells while every pre-existing output/count is preserved.
+    original_code_ids = (
+        "1a04b50d", "b0169490", "r2-implementation", "r2-implementation-checks",
+        "5bb3a9fc", "9f8ca4e6", "r2-a3-scale-check", "c8d027a4", "77ba2866",
+    )
+    assert [cells[cell_id]["execution_count"] for cell_id in original_code_ids] == list(range(1, 10))
     assert not any(output["output_type"] == "error" for cell in code_cells for output in cell["outputs"])
     check = cells["r2-a3-scale-check"]
     assert any("image/png" in output.get("data", {}) for output in check["outputs"])
