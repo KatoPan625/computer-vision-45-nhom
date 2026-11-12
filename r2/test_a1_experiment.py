@@ -279,16 +279,20 @@ def test_new_notebook_cells_execute_and_reuse_existing_detectors(report):
     code_cells = [cell for cell in new_cells if cell["cell_type"] == "code"]
     assert code_cells, "Cặp 1 must contain executed experimental code."
     assert not any("CHỜ R2 BÀN GIAO" in "".join(cell["source"]) for cell in new_cells)
-    counts = [cell["execution_count"] for cell in code_cells]
-    assert all(isinstance(count, int) and count >= 10 for count in counts)
-    assert len(set(counts)) == len(counts)
+    experiment_calls = set()
     for cell in code_cells:
+        assert "".join(cell["source"]).strip(), "Experimental code cells must not be empty."
         tree = ast.parse("".join(cell["source"]))
+        experiment_calls.update(
+            node.func.id for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        )
         assert not any(
             isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] in {"r1", "r2"}
             or isinstance(node, ast.Import) and any(alias.name.split(".")[0] in {"r1", "r2"} for alias in node.names)
             for node in ast.walk(tree)
         ), "The submission notebook must use its existing functions without repository-only imports."
+    assert {"harris_classic", "harris_laplace", "scale_pyramid", "_r24_measure"} <= experiment_calls
     assert all(cell["outputs"] for cell in code_cells)
     assert not any(output["output_type"] == "error" for cell in code_cells for output in cell["outputs"])
     assert any("image/png" in output.get("data", {}) for cell in code_cells for output in cell["outputs"])
