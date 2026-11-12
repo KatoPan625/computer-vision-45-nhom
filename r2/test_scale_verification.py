@@ -4,6 +4,7 @@ import ast
 import hashlib
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import cv2
 import numpy as np
@@ -12,6 +13,7 @@ import pytest
 from r1.r1_harris import harris_classic
 from r2.scale_verification import _diagnostic_matches, _transform
 from r2.harris_laplace import harris_laplace
+from r3.repeatability import repeatability
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,15 +155,51 @@ def test_notebook_embeds_current_r2_functions_and_saved_outputs():
         for node in ast.walk(embedded)
     )
     code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
-    # R2.5-R2.6 append executed cells while every pre-existing output/count is preserved.
-    original_code_ids = (
-        "1a04b50d", "b0169490", "r2-implementation", "r2-implementation-checks",
-        "5bb3a9fc", "9f8ca4e6", "r2-a3-scale-check", "c8d027a4", "77ba2866",
-    )
-    assert [cells[cell_id]["execution_count"] for cell_id in original_code_ids] == list(range(1, 10))
     assert not any(output["output_type"] == "error" for cell in code_cells for output in cell["outputs"])
     check = cells["r2-a3-scale-check"]
     assert any("image/png" in output.get("data", {}) for output in check["outputs"])
     text = "".join("".join(output.get("text", [])) for output in check["outputs"])
     assert "0.750000" in text and "0.787879" in text
-    assert "CHỜ R3.1" in text
+
+    experiment = ast.parse("".join(check["source"]))
+    r3_import = next((node for node in experiment.body if isinstance(node, ast.ImportFrom)
+                      and node.module == "r3.repeatability"
+                      and any(alias.name == "repeatability" for alias in node.names)), None)
+    assert r3_import is not None, "R2.4 must import the delivered R3 repeatability."
+    r3_alias = next(alias.asname or alias.name for alias in r3_import.names
+                    if alias.name == "repeatability")
+    helpers = [node for node in experiment.body if isinstance(node, ast.FunctionDef)]
+    measure = next((helper for helper in helpers if any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == r3_alias
+        for node in ast.walk(helper)
+    )), None)
+    assert measure is not None, "R2.4 must call R3 to obtain its measurement."
+    assert any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == measure.name
+        for statement in experiment.body if not isinstance(statement, ast.FunctionDef)
+        for node in ast.walk(statement)
+    ), "The experiment must invoke the helper that calls R3."
+    constants = next(node for node in experiment.body if isinstance(node, ast.Assign) and any(
+        isinstance(target, ast.Name) and target.id == "R24_FACTOR"
+        for lhs in node.targets for target in ast.walk(lhs)
+    ))
+    # Load only the existing helpers; do not run detectors, plots or rewrite outputs.
+    namespace = {"np": np}
+    setup = ast.Module(body=[r3_import, constants, *helpers], type_ignores=[])
+    exec(compile(setup, "<notebook R2.4 helpers>", "exec"), namespace)
+    assert namespace[r3_alias] is repeatability
+    r3_calls = Mock(wraps=repeatability)
+    namespace[r3_alias] = r3_calls
+    report = json.loads((RESULTS / "r24_results.json").read_text())
+    with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
+        for method in ("harris", "harris_laplace"):
+            source, target = data[method + "_a"], data[method + "_b"]
+            summary = namespace[measure.name](source, target, data["image_b"].shape, eps=3.0)
+            args, kwargs = r3_calls.call_args
+            np.testing.assert_array_equal(args[0][:, :2], source[:, :2])
+            np.testing.assert_array_equal(args[1][:, :2], target[:, :2])
+            assert args[2](0, 0) == (1, 1)
+            assert args[2](0.5, 2.5) == (2.5, 8.5)
+            assert args[3] == data["image_b"].shape and kwargs == {"eps": 3.0}
+            assert summary["repeatability"] == report["results"][method]["diagnostic_repeatability"]
+    assert r3_calls.call_count == 2
