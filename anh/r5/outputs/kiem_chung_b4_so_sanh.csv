@@ -1,0 +1,4 @@
+﻿Cặp phương pháp,Số pixel khác biệt,Tỉ lệ / Tổng ảnh (%),Nhận xét
+Stack vs Queue,51,0.24%,Khác nhau ở thứ tự duyệt đường biên
+Stack vs SRG,2561,11.86%,"RG bỏ sót pixel ngoài ngưỡng T, SRG gán toàn bộ"
+Queue vs SRG,2612,12.09%,SRG tối ưu hàng đợi ưu tiên toàn cục

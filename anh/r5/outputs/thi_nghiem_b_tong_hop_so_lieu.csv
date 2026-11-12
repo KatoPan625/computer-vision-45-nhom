@@ -1,0 +1,18 @@
+﻿Tham số / Đại lượng đo,Giá trị,Đơn vị / Ghi chú
+Tổng số pixel ảnh,21600,pixel
+Số pixel lệch giữa Lazy và Frozen,78,pixel (0.36%)
+Số pixel nhạy cảm ở chế độ Lazy,0,pixel (0.00%)
+Số pixel nhạy cảm ở chế độ Frozen,48,pixel (0.22%)
+Độ nhạy cực đại (Lazy),0.0000,Tần suất đổi nhãn cao nhất
+Độ nhạy cực đại (Frozen),0.2000,Tần suất đổi nhãn cao nhất
+
+Độ lệch vị trí Seed (Offset X),Số pixel lệch Lazy-Frozen,Tỉ lệ lệch (%)
+-20,78,0.36%
+-15,48,0.22%
+-10,48,0.22%
+-5,48,0.22%
+0,78,0.36%
+5,78,0.36%
+10,48,0.22%
+15,25,0.12%
+20,25,0.12%
