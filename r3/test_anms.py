@@ -17,7 +17,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from r3.anms import anms, compute_anms_radii, top_n
+from r3.anms import anms, compute_anms_radii, grid_occupancy, top_n
+from r3.kiem_chung_a5 import chay_kiem_chung_a5
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -145,3 +146,36 @@ def test_anms_coordination_with_r1_harris():
     # ANMS phải có khoảng cách giữa các điểm lân cận lớn hơn hoặc bằng top_n
     # (tránh hiện tượng dồn cục đặc trưng của top_n)
     assert dist_anms >= dist_top
+
+
+def test_grid_occupancy_contract():
+    shape = (100, 100)
+    # Lưới 10x10 -> mỗi ô kích thước 10x10
+    # 3 điểm nằm trong 3 ô khác nhau: (5, 5) -> ô (0, 0); (15, 15) -> ô (1, 1); (25, 25) -> ô (2, 2)
+    pts = np.array([[5.0, 5.0], [15.0, 15.0], [25.0, 25.0]])
+    occ = grid_occupancy(pts, shape, n_cells=10)
+    assert np.isclose(occ, 3.0 / 100.0)
+
+    # 3 điểm nằm chung 1 ô: (1, 1), (2, 2), (3, 3) đều trong ô (0, 0)
+    pts_same = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    occ_same = grid_occupancy(pts_same, shape, n_cells=10)
+    assert np.isclose(occ_same, 1.0 / 100.0)
+
+    # Điểm tại biên: (99, 99) -> ô (9, 9)
+    pts_edge = np.array([[99.0, 99.0]])
+    occ_edge = grid_occupancy(pts_edge, shape, n_cells=10)
+    assert np.isclose(occ_edge, 1.0 / 100.0)
+
+    # Tập rỗng
+    assert grid_occupancy([], shape, n_cells=10) == 0.0
+    assert grid_occupancy(np.empty((0, 2)), shape, n_cells=10) == 0.0
+
+
+def test_a5_verification_runner():
+    # Kiểm tra runner kiểm chứng A5 hoạt động và ANMS vượt trội hơn Top-N về độ phủ
+    res = chay_kiem_chung_a5(n_keep=30, n_cells=10, c_robust=0.9, save_fig=False)
+    assert res["n_keep"] == 30
+    assert res["n_cells"] == 10
+    assert res["anms_occupancy"] > res["top_n_occupancy"]
+    assert res["anms_occupied_cells"] == 30  # Đạt độ phân tán tối đa 30/100 ô
+    assert res["top_n_occupied_cells"] <= 10  # Top-N bị dồn cụm chỉ chiếm <= 10 ô

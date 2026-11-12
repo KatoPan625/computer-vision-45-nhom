@@ -1,0 +1,11 @@
+{
+  "n_keep": 30,
+  "n_cells": 10,
+  "total_cells": 100,
+  "n_candidates": 76,
+  "c_robust": 0.9,
+  "top_n_occupancy": 0.05,
+  "top_n_occupied_cells": 5,
+  "anms_occupancy": 0.3,
+  "anms_occupied_cells": 30
+}

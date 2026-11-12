@@ -187,3 +187,64 @@ def anms(
     sorted_pts = pts3[order]
 
     return sorted_pts[:n_keep]
+
+
+def grid_occupancy(
+    points: Sequence | np.ndarray,
+    img_shape: tuple[int, ...] | list[int] | Sequence[int],
+    n_cells: int = 10,
+) -> float:
+    """Tỉ lệ ô trong lưới n_cells x n_cells có ít nhất một điểm đặc trưng.
+
+    Nguồn hàm: Định nghĩa chuẩn tham chiếu được chốt tại docs/INTERFACE.md (Mục 10)
+    sau khi đối chiếu yêu cầu mục 3.7.5 của đề bài (đề ghi 'cho sẵn' nhưng không kèm mã nguồn).
+
+    Parameters
+    ----------
+    points : Sequence hoặc np.ndarray
+        Mảng hoặc danh sách các điểm đặc trưng hình dạng (N, >=2).
+        Hai cột đầu tiên là tọa độ (row, col).
+    img_shape : tuple hoặc Sequence int
+        Kích thước ảnh (H, W) hoặc (H, W, ...).
+    n_cells : int, default=10
+        Số ô chia trên mỗi chiều (lưới n_cells x n_cells).
+
+    Returns
+    -------
+    float
+        Tỉ lệ ô có ít nhất 1 điểm trong đoạn [0.0, 1.0].
+        Nếu points rỗng hoặc n_cells <= 0, trả về 0.0.
+    """
+    if points is None or n_cells <= 0:
+        return 0.0
+
+    arr = np.asarray(points, dtype=np.float64)
+    if arr.ndim == 1:
+        if arr.size >= 2:
+            arr = arr.reshape(1, -1)
+        else:
+            return 0.0
+
+    if arr.ndim != 2 or arr.shape[0] == 0:
+        return 0.0
+
+    if len(img_shape) < 2:
+        raise ValueError("img_shape phải có ít nhất 2 chiều (H, W)")
+
+    H, W = float(img_shape[0]), float(img_shape[1])
+    if H <= 0 or W <= 0:
+        return 0.0
+
+    # Lấy tọa độ hàng và cột của từng điểm
+    rows = arr[:, 0]
+    cols = arr[:, 1]
+
+    # Tính chỉ số ô lưới [0, n_cells - 1]
+    r_idx = np.clip((rows * n_cells / H).astype(int), 0, n_cells - 1)
+    c_idx = np.clip((cols * n_cells / W).astype(int), 0, n_cells - 1)
+
+    # Đếm số ô phân biệt có ít nhất 1 điểm
+    occupied_cells = set(zip(r_idx.tolist(), c_idx.tolist()))
+    total_cells = float(n_cells * n_cells)
+
+    return float(len(occupied_cells) / total_cells)
