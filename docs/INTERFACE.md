@@ -7,7 +7,7 @@ Chủ sở hữu theo tab "Chi tiết công việc" của bảng phân công.
 
 | Mục | Quy ước | Căn cứ trong đề |
 |---|---|---|
-| Ảnh vào | xám 2D `float64`, thang [0,1]; hàm nhận `uint8` thì chia 255 (dùng lại `_to_float` của R1) | đề không quy định thang → **đã chốt** |
+| Ảnh vào | Phần A: xám 2D `float64`, thang [0,1]; hàm nhận `uint8` thì chia 255 (dùng lại `_to_float` của R1). Phần B: giữ cường độ theo thang gốc (uint8 → 0–255), không chia 255 | đề không quy định thang → **đã chốt** (phần B chốt lại 12/11, xem mục 1) |
 | Tọa độ | `(row, col)`, gốc trên-trái | `harris_classic` trả `(row, col, response)` |
 | Điểm Harris | `(N,3)` `(row, col, response)`, giảm dần theo response; rỗng → `(0,3)` | 3.6 `harris_classic` |
 | Harris–Laplace | `(N,4)` `(row, col, sigma, response)` | 3.6 `harris_laplace` |
@@ -50,7 +50,9 @@ R1 hiện thực:
 Các điểm trước đây để mở nay chốt như sau. Ai thấy sai so với đề thì mở issue/PR kèm trích dẫn đề, đừng tự đổi trong code.
 
 **Chung**
-1. **Thang ảnh**: mọi hàm nhận ảnh xám 2D, đổi sang `float64` [0,1] bằng `_to_float` (uint8 chia 255). Mọi ngưỡng tuyệt đối (`T` của R4, `log_thresh` của R2) hiểu theo thang [0,1]. Nạp ảnh: `cv2.imread(path, cv2.IMREAD_GRAYSCALE)` rồi chia 255.
+1. **Thang ảnh**: mọi hàm nhận ảnh xám 2D.
+   - **Phần A** (R1, R2, R3): đổi sang `float64` [0,1] bằng `_to_float` (uint8 chia 255); `log_thresh` của R2 hiểu theo thang [0,1]. Nạp ảnh: `cv2.imread(path, cv2.IMREAD_GRAYSCALE)` rồi chia 255.
+   - **Phần B** (R4, R5) — *chốt lại 12/11*: giữ cường độ theo thang gốc, `uint8` → `float64` 0–255, **không** chia 255 (`_as_gray_image` của R4). Ngưỡng `T` của `region_growing_classic` và δ của `srg` tính theo mức xám 0–255 (ví dụ `T=20` = 20 mức xám). Lý do: phần B độc lập với phần A, R4 đã làm toàn bộ kiểm chứng và quét `T` theo thang này; đổi sang [0,1] (kèm chia `T` cho 255) chỉ đổi đơn vị, không đổi thứ tự kết nạp của SRG hay kết quả phân vùng.
 2. **Biên**: mọi Gaussian dùng `gaussian_blur` của R1 (`mode="reflect"`). Đạo hàm dùng `np.gradient` (sai phân trung tâm) trên ảnh đã làm mờ; đạo hàm bậc hai lấy `np.gradient` hai lần. Không dùng tham số `order=` của `gaussian_filter` (đề chỉ cho phép hàm này để làm mờ).
 3. **Công thức** (đã đối chiếu PDF gốc, mục 3.1): `M = σD² · G(σI) ∗ [Lx², LxLy; LxLy, Ly²]`, `Lx = ∂x[G(σD) ∗ I]`, `R = det M − k (tr M)²`. Bản R1 khớp.
 
