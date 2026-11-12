@@ -1,0 +1,282 @@
+{
+  "dataset": {
+    "image_shape": [
+      320,
+      440
+    ],
+    "n_total_candidates": 288,
+    "n_cluster_candidates": 256,
+    "n_cells": 10,
+    "total_cells": 100
+  },
+  "sweep_n": [
+    {
+      "N": 5,
+      "top_occupancy": 0.01,
+      "anms_occupancy": 0.02,
+      "occupancy_gain": 2.0,
+      "top_mean_dmin": 3.2,
+      "anms_mean_dmin": 81.3057087039567,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.8
+    },
+    {
+      "N": 10,
+      "top_occupancy": 0.02,
+      "anms_occupancy": 0.07,
+      "occupancy_gain": 3.5000000000000004,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 31.0,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.4
+    },
+    {
+      "N": 15,
+      "top_occupancy": 0.03,
+      "anms_occupancy": 0.12,
+      "occupancy_gain": 4.0,
+      "top_mean_dmin": 3.2,
+      "anms_mean_dmin": 55.06193401921552,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.26666666666666666
+    },
+    {
+      "N": 20,
+      "top_occupancy": 0.03,
+      "anms_occupancy": 0.17,
+      "occupancy_gain": 5.666666666666667,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 52.31466815994431,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.2
+    },
+    {
+      "N": 25,
+      "top_occupancy": 0.03,
+      "anms_occupancy": 0.22,
+      "occupancy_gain": 7.333333333333334,
+      "top_mean_dmin": 2.24,
+      "anms_mean_dmin": 48.46925444439034,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.16
+    },
+    {
+      "N": 30,
+      "top_occupancy": 0.04,
+      "anms_occupancy": 0.27,
+      "occupancy_gain": 6.75,
+      "top_mean_dmin": 2.4,
+      "anms_mean_dmin": 45.25801949875295,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.13333333333333333
+    },
+    {
+      "N": 35,
+      "top_occupancy": 0.04,
+      "anms_occupancy": 0.32,
+      "occupancy_gain": 8.0,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 44.46584869466315,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.11428571428571428
+    },
+    {
+      "N": 40,
+      "top_occupancy": 0.04,
+      "anms_occupancy": 0.34,
+      "occupancy_gain": 8.5,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 39.40671157278693,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.2
+    },
+    {
+      "N": 45,
+      "top_occupancy": 0.05,
+      "anms_occupancy": 0.35,
+      "occupancy_gain": 6.999999999999999,
+      "top_mean_dmin": 2.6666666666666665,
+      "anms_mean_dmin": 35.42818806469949,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.28888888888888886
+    },
+    {
+      "N": 50,
+      "top_occupancy": 0.05,
+      "anms_occupancy": 0.36,
+      "occupancy_gain": 7.199999999999999,
+      "top_mean_dmin": 2.24,
+      "anms_mean_dmin": 32.245369258229545,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.36
+    },
+    {
+      "N": 60,
+      "top_occupancy": 0.05,
+      "anms_occupancy": 0.37,
+      "occupancy_gain": 7.3999999999999995,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 28.004474381857953,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.4666666666666667
+    },
+    {
+      "N": 70,
+      "top_occupancy": 0.05,
+      "anms_occupancy": 0.38,
+      "occupancy_gain": 7.6,
+      "top_mean_dmin": 2.342857142857143,
+      "anms_mean_dmin": 24.51812089873539,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.5428571428571428
+    },
+    {
+      "N": 80,
+      "top_occupancy": 0.05,
+      "anms_occupancy": 0.41,
+      "occupancy_gain": 8.2,
+      "top_mean_dmin": 2.0,
+      "anms_mean_dmin": 22.26257897960919,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.6
+    },
+    {
+      "N": 90,
+      "top_occupancy": 0.06,
+      "anms_occupancy": 0.41,
+      "occupancy_gain": 6.833333333333333,
+      "top_mean_dmin": 2.4,
+      "anms_mean_dmin": 20.892388326794876,
+      "top_cluster_ratio": 1.0,
+      "anms_cluster_ratio": 0.6444444444444445
+    }
+  ],
+  "sweep_c_robust": [
+    {
+      "c_robust": 0.0,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.1,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.2,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.3,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.4,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.5,
+      "anms_occupancy": 0.04,
+      "anms_mean_dmin": 2.4,
+      "anms_cluster_ratio": 1.0,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.6,
+      "anms_occupancy": 0.09,
+      "anms_mean_dmin": 13.0,
+      "anms_cluster_ratio": 0.8,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.7,
+      "anms_occupancy": 0.2,
+      "anms_mean_dmin": 37.42799176756713,
+      "anms_cluster_ratio": 0.4,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.8,
+      "anms_occupancy": 0.2,
+      "anms_mean_dmin": 37.42799176756713,
+      "anms_cluster_ratio": 0.4,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.85,
+      "anms_occupancy": 0.27,
+      "anms_mean_dmin": 45.25801949875295,
+      "anms_cluster_ratio": 0.13333333333333333,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.9,
+      "anms_occupancy": 0.27,
+      "anms_mean_dmin": 45.25801949875295,
+      "anms_cluster_ratio": 0.13333333333333333,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.95,
+      "anms_occupancy": 0.27,
+      "anms_mean_dmin": 45.25801949875295,
+      "anms_cluster_ratio": 0.13333333333333333,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 0.99,
+      "anms_occupancy": 0.27,
+      "anms_mean_dmin": 45.25801949875295,
+      "anms_cluster_ratio": 0.13333333333333333,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    },
+    {
+      "c_robust": 1.0,
+      "anms_occupancy": 0.3,
+      "anms_mean_dmin": 54.48913562731388,
+      "anms_cluster_ratio": 0.03333333333333333,
+      "top_occupancy": 0.04,
+      "top_mean_dmin": 2.4,
+      "top_cluster_ratio": 1.0
+    }
+  ]
+}
