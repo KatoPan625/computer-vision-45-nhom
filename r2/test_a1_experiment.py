@@ -167,6 +167,7 @@ def test_every_saved_measurement_matches_independent_scalar_geometry(report, arr
 @pytest.mark.parametrize("n_levels", [3, 10, 18, 25])
 def test_saved_keypoints_reproduce_with_actual_public_detectors(n_levels, report, arrays):
     row = next(row for row in report["rows"] if row["n_levels"] == n_levels)
+    reproduced, control = {}, {}
     for side in ("a", "b"):
         image = arrays["image_" + side]
         actual = harris_laplace(
@@ -176,11 +177,26 @@ def test_saved_keypoints_reproduce_with_actual_public_detectors(n_levels, report
         _assert_same_keypoints(actual, arrays[f"hl_n{n_levels}_{side}"], image,
                                sigmas=arrays[f"hl_n{n_levels}_sigmas"], k=row["k"],
                                thresh_rel=row["thresh_rel"], log_thresh=row["log_thresh"])
+        reproduced[side] = actual
         if n_levels == 18:
             actual_control = harris_classic(
                 image, sigma_i=2.0, sigma_d=1.4, k=0.04, thresh_rel=0.01,
             )
             _assert_same_keypoints(actual_control, arrays["harris_" + side], image)
+            control[side] = actual_control
+    # Plateau equivalence must preserve the actual experiment, not just counts.
+    methods = {"hl": reproduced}
+    if control:
+        methods["harris"] = control
+    for prefix, points in methods.items():
+        _, distances, matched, score = _scalar_measurement(
+            points["a"], points["b"], arrays["image_b"].shape, row["eps"],
+        )
+        assert len(distances) == row[prefix + "_eligible"]
+        assert matched == row[prefix + "_matched"]
+        assert score == row[prefix + "_repeatability_diagnostic"]
+        for side in ("a", "b"):
+            assert len(np.unique(points[side][:, :2], axis=0)) == row[prefix + "_unique_locations_" + side]
 
 
 def test_prefix_extension_preserves_selected_interior_points_without_assuming_score_monotonicity(report, arrays):

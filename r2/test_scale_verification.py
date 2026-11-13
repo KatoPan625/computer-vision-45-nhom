@@ -98,6 +98,7 @@ def test_saved_points_and_measurements_reproduce_independently(method):
     with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
         source, target = data[method + "_a"], data[method + "_b"]
         params = report[method + "_parameters"].copy()
+        reproduced = {}
         for suffix in ("a", "b"):
             detected = (
                 harris_classic(data["image_" + suffix], **params)
@@ -106,26 +107,36 @@ def test_saved_points_and_measurements_reproduce_independently(method):
             )
             _assert_same_keypoints(detected, data[method + "_" + suffix],
                                    data["image_" + suffix], **params)
+            reproduced[suffix] = detected
         # Đối chiếu bằng vòng lặp độc lập, không gọi lại ánh xạ hoặc hàm đo đang kiểm tra.
         height, width = data["image_b"].shape
-        visible, distances = [], []
-        for row, col in source[:, :2]:
-            projected_row, projected_col = 3 * row + 1, 3 * col + 1
-            inside = 0 <= projected_row <= height - 1 and 0 <= projected_col <= width - 1
-            visible.append(inside)
-            if inside:
-                distances.append(min((
-                    np.hypot(projected_row - other_row, projected_col - other_col)
-                    for other_row, other_col in target[:, :2]
-                ), default=np.inf))
-        np.testing.assert_array_equal(visible, data[method + "_eligible"])
-        np.testing.assert_allclose(distances, data[method + "_distances"], rtol=1e-9, atol=1e-12)
-        matched = sum(distance <= report["eps_px_in_b"] for distance in distances)
-        assert summary["points_a"] == len(source)
-        assert summary["points_b"] == len(target)
-        assert summary["eligible_source_points"] == len(distances)
-        assert summary["matched_source_points"] == matched
-        assert summary["diagnostic_repeatability"] == matched / len(distances)
+        # Check both the archive and the newly detected geometry independently.
+        for source, target, archived_order in [
+            (source, target, True), (reproduced["a"], reproduced["b"], False),
+        ]:
+            visible, distances = [], []
+            for row, col in source[:, :2]:
+                projected_row, projected_col = 3 * row + 1, 3 * col + 1
+                inside = 0 <= projected_row <= height - 1 and 0 <= projected_col <= width - 1
+                visible.append(inside)
+                if inside:
+                    distances.append(min((
+                        np.hypot(projected_row - other_row, projected_col - other_col)
+                        for other_row, other_col in target[:, :2]
+                    ), default=np.inf))
+            if archived_order:
+                np.testing.assert_array_equal(visible, data[method + "_eligible"])
+                np.testing.assert_allclose(distances, data[method + "_distances"], rtol=1e-9, atol=1e-12)
+            matched = sum(distance <= report["eps_px_in_b"] for distance in distances)
+            assert summary["points_a"] == len(source)
+            assert summary["points_b"] == len(target)
+            assert summary["eligible_source_points"] == len(distances)
+            assert summary["matched_source_points"] == matched
+            assert summary["diagnostic_repeatability"] == matched / len(distances)
+            assert summary["unique_locations_a"] == len(np.unique(source[:, :2], axis=0))
+            assert summary["unique_locations_b"] == len(np.unique(target[:, :2], axis=0))
+            np.testing.assert_allclose(np.median(distances), summary["median_nearest_distance_px"],
+                                       rtol=1e-9, atol=1e-12)
         if report["status"] == "PROVISIONAL_AWAITING_R3_1":
             assert report["repeatability_module"] is None
             assert summary["official_r3_repeatability"] is None
