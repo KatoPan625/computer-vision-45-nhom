@@ -34,7 +34,10 @@ PARAMS = {"k": 0.04, "thresh_rel": 0.01}
 
 
 def _sha256(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    content = path.read_bytes()
+    if path.suffix in {".py", ".json"}:
+        content = content.replace(b"\r\n", b"\n")
+    return hashlib.sha256(content).hexdigest()
 
 
 def _write_csv(path, rows):
