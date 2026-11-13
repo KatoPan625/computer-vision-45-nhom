@@ -53,7 +53,7 @@ $$r_i = \min_{j} \|x_i - x_j\|_2 \quad \text{sao cho} \quad f_i < c_{\text{robus
 
 ### 4.1. Phép quét 1: Quét số lượng điểm chọn $N \in [5, 90]$ ($c_{\text{robust}} = 0.9$)
 
-Bảng trích xuất số liệu từ [`r3/results/a2_results_sweep_n.csv`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_results_sweep_n.csv):
+Bảng trích xuất số liệu từ [`anh/r3/results/a2_results_sweep_n.csv`](../anh/r3/results/a2_results_sweep_n.csv):
 
 | $N$ | Độ phủ Top-N | Độ phủ ANMS | **Độ phủ tăng gấp** | $\bar{d}_{\text{min}}$ Top-N (px) | $\bar{d}_{\text{min}}$ ANMS (px) | Tỉ lệ cụm Top-N | Tỉ lệ cụm ANMS |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -78,7 +78,7 @@ Bảng trích xuất số liệu từ [`r3/results/a2_results_sweep_n.csv`](file
 
 ### 4.2. Phép quét 2: Quét $c_{\text{robust}} \in [0.0, 1.0]$ tại $N = 30$ (Hiện tượng chuyển pha & suy biến)
 
-Bảng trích xuất số liệu từ [`r3/results/a2_results_sweep_c.csv`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_results_sweep_c.csv):
+Bảng trích xuất số liệu từ [`anh/r3/results/a2_results_sweep_c.csv`](../anh/r3/results/a2_results_sweep_c.csv):
 
 | $c_{\text{robust}}$ | Độ phủ ANMS (%) | $\bar{d}_{\text{min}}$ ANMS (px) | Tỉ lệ cụm ANMS (%) | Trạng thái / Hành vi |
 |:---:|:---:|:---:|:---:|---|
@@ -106,8 +106,8 @@ Bảng trích xuất số liệu từ [`r3/results/a2_results_sweep_c.csv`](file
 1. **Về mặt định lượng:** ANMS cải thiện độ phủ lưới không gian từ **$4.00 \times$ đến $8.50 \times$** so với Harris Top-N, đồng thời tăng khoảng cách lân cận nhỏ nhất từ $2.0$ px lên $> 45$ px (loại bỏ hoàn toàn hiện tượng dồn cục).
 2. **Về mặt cơ chế:** Phép quét tham số đã chứng minh tính chuyển pha rõ rệt từ trạng thái suy biến ($c \le 0.5$) sang trạng thái phân bố không gian tối ưu ($c \ge 0.85$).
 3. **Các tệp minh chứng đã lưu:**
-   * Dữ liệu JSON chi tiết: [`r3/results/a2_results.json`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_results.json)
-   * Bảng CSV quét $N$: [`r3/results/a2_results_sweep_n.csv`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_results_sweep_n.csv)
-   * Bảng CSV quét $c_{\text{robust}}$: [`r3/results/a2_results_sweep_c.csv`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_results_sweep_c.csv)
-   * Đồ thị phân tích 4 góc: [`r3/results/a2_experiment_plot.png`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_experiment_plot.png)
-   * Ảnh phân bố điểm tại $N=30$: [`r3/results/a2_distribution_n30.png`](file:///d:/Xử%20lý%20hình%20ảnh/Bai2/computer-vision-45-nhom/r3/results/a2_distribution_n30.png)
+   * Dữ liệu JSON chi tiết: [`anh/r3/results/a2_results.json`](../anh/r3/results/a2_results.json)
+   * Bảng CSV quét $N$: [`anh/r3/results/a2_results_sweep_n.csv`](../anh/r3/results/a2_results_sweep_n.csv)
+   * Bảng CSV quét $c_{\text{robust}}$: [`anh/r3/results/a2_results_sweep_c.csv`](../anh/r3/results/a2_results_sweep_c.csv)
+   * Đồ thị phân tích 4 góc: [`anh/r3/results/a2_experiment_plot.png`](../anh/r3/results/a2_experiment_plot.png)
+   * Ảnh phân bố điểm tại $N=30$: [`anh/r3/results/a2_distribution_n30.png`](../anh/r3/results/a2_distribution_n30.png)
