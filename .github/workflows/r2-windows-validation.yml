@@ -1,15 +1,19 @@
-name: R2 cross-platform diagnosis
+name: R2 validation for PR 11 target SHA
 
 on:
-  push:
-    branches: [ci/r2-windows-validation]
   workflow_dispatch:
+    inputs:
+      target_sha:
+        description: Full commit SHA, which must equal the current HEAD of PR 11
+        required: true
+        type: string
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  windows:
+  validate:
     strategy:
       fail-fast: false
       matrix:
@@ -20,15 +24,58 @@ jobs:
       PYTHONPATH: .
       PYTHONUTF8: '0'
       PYTHONIOENCODING: utf-8
+      TARGET_SHA: ${{ inputs.target_sha }}
     steps:
-      # Official usage: https://github.com/actions/checkout
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # Official usage: https://github.com/actions/setup-python
       - uses: actions/setup-python@v7
         with:
           python-version: '3.15.2'
+      - name: Validate repository commit and current PR 11 HEAD
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, re, urllib.request
+
+          target = os.environ['TARGET_SHA']
+          if not re.fullmatch(r'[0-9a-f]{40}', target):
+              raise SystemExit('FAIL: target_sha must be a full lowercase 40-hex commit SHA')
+          repo = os.environ['GITHUB_REPOSITORY']
+          if repo != 'KatoPan625/computer-vision-45-nhom':
+              raise SystemExit('FAIL: unexpected repository')
+
+          def get(path):
+              request = urllib.request.Request(
+                  os.environ['GITHUB_API_URL'] + '/repos/' + repo + path,
+                  headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                           'Accept': 'application/vnd.github+json',
+                           'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          commit = get('/commits/' + target)
+          pr = get('/pulls/11')
+          print('Requested target_sha:', target, flush=True)
+          print('Repository commit:', commit['sha'], flush=True)
+          print('Current PR 11 HEAD:', pr['head']['sha'], flush=True)
+          if (commit['sha'] != target or pr['head']['sha'] != target
+                  or pr['head']['repo']['full_name'] != repo
+                  or pr['head']['ref'] != 'fix/r2-cross-platform-final'
+                  or pr['state'] != 'open'):
+              raise SystemExit('FAIL: target is not the current open PR 11 HEAD; no fallback')
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_sha }}
+          persist-credentials: false
+      - name: Confirm actual checkout before running tests
+        shell: python
+        run: |
+          import os, subprocess
+
+          actual = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          print('git rev-parse HEAD:', actual, flush=True)
+          print('target_sha:', os.environ['TARGET_SHA'], flush=True)
+          if actual != os.environ['TARGET_SHA']:
+              raise SystemExit('FAIL: actual checkout SHA differs from target_sha; no tests run')
       - name: Install matching requirements
         shell: python
         run: |
@@ -37,8 +84,6 @@ jobs:
                           'numpy==2.5.4', 'scipy==1.18.1', 'opencv-python==5.0.0.93',
                           'matplotlib==3.11.2', 'pytest==9.2.0', 'nbconvert==7.17.2',
                           'ipykernel==7.4.0'], check=True)
-      - name: Capture response, LoG and NMS evidence
-        run: python .github/scripts/r2_coordinate_diagnostic.py coordinate-diagnostics
       - name: Run tests and both notebooks
         shell: python
         run: |
@@ -47,6 +92,10 @@ jobs:
 
           assert sys.platform in {'win32', 'linux'}, sys.platform
           root = Path.cwd()
+          actual_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if actual_sha != os.environ['TARGET_SHA']:
+              raise SystemExit('FAIL: checkout changed before testing')
+          print('Actual tested commit:', actual_sha, flush=True)
           output = root / 'windows-test-output'
           output.mkdir()
           isolated = Path(os.environ['RUNNER_TEMP']) / 'r2-notebook-only'
@@ -55,7 +104,8 @@ jobs:
           shutil.copytree(root / 'anh', isolated / 'anh')
           assert sorted(p.name for p in isolated.iterdir()) == ['anh', 'bt1_TEN_NHOM.ipynb']
           original = json.loads((root / 'bt1_TEN_NHOM.ipynb').read_text(encoding='utf-8'))
-          summary = {'platform': platform.platform(), 'python': sys.version,
+          summary = {'target_sha': os.environ['TARGET_SHA'], 'actual_sha': actual_sha,
+                     'platform': platform.platform(), 'python': sys.version,
                      'default_encoding': locale.getencoding(), 'runs': {}}
 
           def run(label, arguments, cwd, env):
@@ -82,6 +132,7 @@ jobs:
                   continue
               try:
                   notebook = json.loads(notebook_path.read_text(encoding='utf-8'))
+                  assert [c['id'] for c in notebook['cells']] == [c['id'] for c in original['cells']]
                   assert [c['source'] for c in notebook['cells']] == [c['source'] for c in original['cells']]
                   cells = [c for c in notebook['cells'] if c['cell_type'] == 'code']
                   assert [c['execution_count'] for c in cells] == list(range(1, 24))
@@ -93,14 +144,14 @@ jobs:
               except Exception as error:
                   summary['runs'][label].update(exit=1, validation_error=repr(error))
           (output / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as step_summary:
+              step_summary.write('```json\n' + json.dumps(summary, indent=2) + '\n```\n')
           raise SystemExit(int(any(item['exit'] for item in summary['runs'].values())))
       # Official usage: https://github.com/actions/upload-artifact
       - name: Upload logs and executed notebooks
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: r2-results-${{ runner.os }}
-          path: |
-            windows-test-output/
-            coordinate-diagnostics/
+          name: r2-final-${{ runner.os }}-${{ inputs.target_sha }}
+          path: windows-test-output/
           retention-days: 7
