@@ -39,7 +39,7 @@ jobs:
                           'ipykernel==7.4.0'], check=True)
       - name: Capture response, LoG and NMS evidence
         run: python .github/scripts/r2_coordinate_diagnostic.py coordinate-diagnostics
-      - name: Run tests and both notebooks on native Windows
+      - name: Run tests and both notebooks
         shell: python
         run: |
           from pathlib import Path

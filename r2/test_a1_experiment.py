@@ -13,21 +13,11 @@ import pytest
 
 from r1.r1_harris import harris_classic
 from r2.harris_laplace import harris_laplace, log_normalized, scale_pyramid
+from r2.test_keypoint_equivalence import assert_archived_keypoints as _assert_same_keypoints
 
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "r2/results/a1"
-
-
-def _assert_same_keypoints(actual, expected):
-    # Near-equal responses can reorder points across NumPy/SciPy platforms.
-    # Preserve coordinate multiplicity and compare sigma/response per location.
-    assert actual.shape == expected.shape
-    assert set(map(tuple, actual[:, :2])) == set(map(tuple, expected[:, :2]))
-    actual = actual[np.lexsort(actual[:, :-1].T[::-1])]
-    expected = expected[np.lexsort(expected[:, :-1].T[::-1])]
-    np.testing.assert_array_equal(actual[:, :2], expected[:, :2])
-    np.testing.assert_allclose(actual[:, 2:], expected[:, 2:], rtol=1e-9, atol=1e-12)
 
 
 @pytest.fixture(scope="module")
@@ -183,12 +173,14 @@ def test_saved_keypoints_reproduce_with_actual_public_detectors(n_levels, report
             image, arrays[f"hl_n{n_levels}_sigmas"],
             k=row["k"], thresh_rel=row["thresh_rel"], log_thresh=row["log_thresh"],
         )
-        _assert_same_keypoints(actual, arrays[f"hl_n{n_levels}_{side}"])
+        _assert_same_keypoints(actual, arrays[f"hl_n{n_levels}_{side}"], image,
+                               sigmas=arrays[f"hl_n{n_levels}_sigmas"], k=row["k"],
+                               thresh_rel=row["thresh_rel"], log_thresh=row["log_thresh"])
         if n_levels == 18:
             actual_control = harris_classic(
                 image, sigma_i=2.0, sigma_d=1.4, k=0.04, thresh_rel=0.01,
             )
-            _assert_same_keypoints(actual_control, arrays["harris_" + side])
+            _assert_same_keypoints(actual_control, arrays["harris_" + side], image)
 
 
 def test_prefix_extension_preserves_selected_interior_points_without_assuming_score_monotonicity(report, arrays):
@@ -246,7 +238,10 @@ def test_scale_selection_evidence_uses_actual_candidates_and_log_profiles(report
         assert row["harris_candidates"] == len(candidates)
         assert row["hl_retained"] == len(retained)
         assert row["rejected"] == len(candidates) - len(retained)
-        assert set(map(tuple, retained[:, :2])) <= set(map(tuple, candidates[:, :2]))
+        _assert_same_keypoints(
+            candidates, retained[:, [0, 1, 3]], arrays["image_" + side],
+            sigma_i=float(sigma), sigma_d=0.7 * float(sigma), subset=True,
+        )
     for side in ("a", "b"):
         assert sum(row["hl_retained"] for row in report["scale_selection"] if row["image"].lower() == side) == len(arrays["hl_n18_" + side])
     sigmas = arrays["hl_n18_sigmas"]

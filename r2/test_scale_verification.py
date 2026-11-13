@@ -13,20 +13,11 @@ import pytest
 from r1.r1_harris import harris_classic
 from r2.scale_verification import _diagnostic_matches, _transform
 from r2.harris_laplace import harris_laplace
+from r2.test_keypoint_equivalence import assert_archived_keypoints as _assert_same_keypoints
 
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "r2/results/r24"
-
-
-def _assert_same_keypoints(actual, expected):
-    # Sort by location (then sigma for HL), not platform-sensitive response ties.
-    assert actual.shape == expected.shape
-    assert set(map(tuple, actual[:, :2])) == set(map(tuple, expected[:, :2]))
-    actual = actual[np.lexsort(actual[:, :-1].T[::-1])]
-    expected = expected[np.lexsort(expected[:, :-1].T[::-1])]
-    np.testing.assert_array_equal(actual[:, :2], expected[:, :2])
-    np.testing.assert_allclose(actual[:, 2:], expected[:, 2:], rtol=1e-9, atol=1e-12)
 
 
 def test_resize_transform_uses_pixel_centers_and_row_col_order():
@@ -113,7 +104,8 @@ def test_saved_points_and_measurements_reproduce_independently(method):
                 if method == "harris"
                 else harris_laplace(data["image_" + suffix], **params)
             )
-            _assert_same_keypoints(detected, data[method + "_" + suffix])
+            _assert_same_keypoints(detected, data[method + "_" + suffix],
+                                   data["image_" + suffix], **params)
         # Đối chiếu bằng vòng lặp độc lập, không gọi lại ánh xạ hoặc hàm đo đang kiểm tra.
         height, width = data["image_b"].shape
         visible, distances = [], []
@@ -152,13 +144,13 @@ def test_harris_response_roundoff_does_not_change_keypoint_comparison(monkeypatc
     monkeypatch.setattr("r1.r1_harris.gaussian_filter", reverse_axis_gaussian)
     with np.load(RESULTS / "r24_points.npz", allow_pickle=False) as data:
         actual = harris_classic(data["image_b"], sigma_i=2.0, sigma_d=1.4, k=0.04, thresh_rel=0.01)
-        _assert_same_keypoints(actual, data["harris_b"])
+        _assert_same_keypoints(actual, data["harris_b"], data["image_b"])
         # Still reject real changes to a location or its response.
         for column in (0, 2):
             changed = actual.copy()
             changed[0, column] += 1.0
             with pytest.raises(AssertionError):
-                _assert_same_keypoints(changed, data["harris_b"])
+                _assert_same_keypoints(changed, data["harris_b"], data["image_b"])
 
 
 @pytest.mark.parametrize("name,key", [
