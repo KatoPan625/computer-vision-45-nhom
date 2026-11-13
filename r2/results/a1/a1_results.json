@@ -72,8 +72,8 @@
     "source_sha256": {
       "r1/r1_harris.py": "5378a0675e6f00d7076e203cb117ae1e6abe5fcd61436753173aca9d414b139b",
       "r2/harris_laplace.py": "2ca32a52c7c11d815fa648ae9946e75b2c75c051e4aa3f6c4cf11751d3ff6437",
-      "r2/scale_verification.py": "0c39d4b9f5683b11af9efe7d6cf1ac6c987bacb85bdf6cf59d13e41fa6851eec",
-      "r2/a1_experiment.py": "9333250e5ca79b3502add3382f4ac436d6548ee62f2b11c4b0f1baf9c0de5642",
+      "r2/scale_verification.py": "1530c3ef90899e2f00f6a6953099a9e3366a7e2c67b5ef1df4e7e6245a55ca0d",
+      "r2/a1_experiment.py": "66ccd63463a014e715634e46e55ebaaed633079b2a375a96d3777c96269cb6d9",
       "r2/results/r24/r24_points.npz": "cf6bfd307a49e5bee22e00f50a33261126b75081b6d10fd3a27fc0497333f123",
       "r2/results/r24/r24_results.json": "54e125c9c536a1b8a267eef6f3a12fd34d379c717d39a9dadf73204e610a3c88",
       "r2/results/r24/r24_scale_comparison.png": "290adcac4f011ccb8eb7b6fd53794346603d5d85549e65a3bdf132fab8bc3477",

@@ -157,7 +157,7 @@ def main():
         "scale_range_note": "One fixed shared scale sequence for both images; no parameter sweep",
         "repeatability_module": args.repeatability_module,
         "implementation_sha256": {
-            name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+            name: hashlib.sha256((root / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             for name in ("r1/r1_harris.py", "r2/harris_laplace.py")
         },
         "results": results,
