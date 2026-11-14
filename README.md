@@ -2,7 +2,7 @@
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `bt1_TEN_NHOM.ipynb` | Notebook nộp (tên tạm, chờ xác nhận) — R1 và R2.1–R2.4 đã tích hợp; R2.4 chờ số đo chính thức R3.1; các phần khác còn placeholder |
+| `bt1_NhomK.ipynb` | Notebook nộp của Nhóm K — đủ 15 hàm, kiểm chứng A1–A5, B1–B5 và 3 cặp thí nghiệm; nộp kèm thư mục `anh/` |
 | `r1/r1_harris.py`, `r1/test_r1_harris.py` | 5 hàm Harris nền (R1) + 20 test |
 | `r2/harris_laplace.py`, `r2/test_harris_laplace.py` | 3 hàm Harris–Laplace (R2.1–R2.3) và kiểm thử |
 | `r2/scale_verification.py`, `r2/scale_results.md` | Kiểm chứng phóng 3×, ảnh, số đo độc lập và hướng dẫn nhận hàm R3 |
@@ -30,7 +30,7 @@ PowerShell: `cd r1; $env:PYTHONPATH='.'; ..\.venv\Scripts\python -m pytest -v`
 Chạy toàn bộ notebook, lưu output:
 
 ```bash
-.venv/Scripts/python -m jupyter nbconvert --to notebook --execute --inplace bt1_TEN_NHOM.ipynb
+.venv/Scripts/python -m jupyter nbconvert --to notebook --execute --inplace bt1_NhomK.ipynb
 ```
 
 ## Dùng hàm Harris của R1 (R2/R3)
@@ -48,7 +48,7 @@ Chạy từ thư mục gốc:
 ```bash
 .venv/bin/python -m pytest -q
 .venv/bin/python -m r2.scale_verification
-.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace bt1_TEN_NHOM.ipynb
+.venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace bt1_NhomK.ipynb
 ```
 
 Notebook chứa trực tiếp ba hàm R2 và kiểm chứng A3, không cần import module R2 khi nộp.

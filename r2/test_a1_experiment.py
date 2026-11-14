@@ -47,7 +47,7 @@ def test_source_hash_normalizes_text_newlines_but_preserves_binary(tmp_path, suf
 
 @pytest.mark.parametrize("csv_present", [False, True])
 def test_notebook_csv_crosscheck_is_optional(tmp_path, monkeypatch, report, csv_present):
-    notebook = json.loads((ROOT / "bt1_TEN_NHOM.ipynb").read_text(encoding="utf-8"))
+    notebook = json.loads((ROOT / "bt1_NhomK.ipynb").read_text(encoding="utf-8"))
     cell = next(cell for cell in notebook["cells"] if cell["id"] == "r2-a1-experiment")
     tree = ast.parse("".join(cell["source"]))
     path_assignment = next(node for node in tree.body if isinstance(node, ast.Assign) and any(
@@ -336,7 +336,7 @@ def test_runner_accepts_supplied_functions_and_passes_the_r3_interface(tmp_path)
 
 
 def test_new_notebook_cells_execute_and_reuse_existing_detectors(report):
-    notebook = json.loads((ROOT / "bt1_TEN_NHOM.ipynb").read_text(encoding="utf-8"))
+    notebook = json.loads((ROOT / "bt1_NhomK.ipynb").read_text(encoding="utf-8"))
     cells = notebook["cells"]
     start = next(i for i, cell in enumerate(cells) if cell["id"] == "2354b9cc")
     stop = next(i for i, cell in enumerate(cells) if cell["id"] == "37d91ebb")
