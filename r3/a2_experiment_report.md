@@ -101,11 +101,25 @@ Bảng trích xuất số liệu từ [`anh/r3/results/a2_results_sweep_c.csv`](
 
 ---
 
-## 5. Kết luận
+## 5. Kết luận & Bàn giao công cụ đo
 
-1. **Về mặt định lượng:** ANMS cải thiện độ phủ lưới không gian từ **$4.00 \times$ đến $8.50 \times$** so với Harris Top-N, đồng thời tăng khoảng cách lân cận nhỏ nhất từ $2.0$ px lên $> 45$ px (loại bỏ hoàn toàn hiện tượng dồn cục).
-2. **Về mặt cơ chế:** Phép quét tham số đã chứng minh tính chuyển pha rõ rệt từ trạng thái suy biến ($c \le 0.5$) sang trạng thái phân bố không gian tối ưu ($c \ge 0.85$).
-3. **Các tệp minh chứng đã lưu:**
+1. **Về mặt định lượng:** ANMS cải thiện độ phủ lưới không gian từ **$4.00 \times$ đến $8.50 \times$** so với Harris Top-N, đồng thời tăng khoảng cách lân cận nhỏ nhất từ $2.0$ px lên $> 45$ px (loại bỏ hoàn toàn hiện tượng dồn cụm).
+2. **Về mặt cơ chế:** Phép quét tham số đã chứng minh tính chuyển pha rõ rệt từ trạng thái suy biến ($c \le 0.5$) sang trạng thái phân bố không gian tối ưu ($c \ge 0.85$), gắn liền với cơ chế kích hoạt bán kính ức chế $r_i$ hữu hạn để loại bỏ các điểm thừa trong cụm tương phản cao.
+3. **Bàn giao bộ công cụ đo đạc (R3 Delivery):**
+   * **`repeatability(pts_a, pts_b, transform, img_shape, eps=3.0)`:**
+     * Chuẩn hóa theo `docs/INTERFACE.md` (mục 11, 18) và PDF (mục 3.6).
+     * Ánh xạ số thực $(row, col) \mapsto (row', col')$, chỉ tính các điểm chiếu nằm trong miền ảnh $B$: $0 \le row' \le H_B - 1$ và $0 \le col' \le W_B - 1$.
+     * Đánh giá khoảng cách Euclidean $\le \text{eps}$ (không bắt cặp 1-1, cho phép nhiều-đối-một).
+     * **Kết quả kiểm chứng độc lập đã nghiệm thu:**
+       * **R1 (Kiểm chứng A2 — Phép quay $30^\circ$):** Đạt $\text{repeatability} = \mathbf{1.000}$ ($21/21$ điểm hợp lệ).
+       * **R2 (Kiểm chứng A3 — Phép phóng $3\times$):** Khớp $100\%$ kết quả lưu trữ của R2: Harris cổ điển đạt $\mathbf{0.750000}$ ($12/16$ điểm), Harris–Laplace đạt $\mathbf{0.787879}$ ($26/33$ điểm).
+       * **R2 (Thí nghiệm A1):** Chạy kiểm thử thành công qua toàn bộ 23 cấu hình $n_{\text{levels}} \in [3, 25]$ của Harris–Laplace đối chứng với Harris.
+   * **`grid_occupancy(points, img_shape, n_cells=10)`:**
+     * Công cụ đo độ phân tán trên lưới $10 \times 10 = 100$ ô.
+     * Đã kiểm chứng trong Kiểm chứng A5: Top-N đạt $5.0\%$ ($5/100$ ô), ANMS đạt $30.0\%$ ($30/100$ ô), tăng độ phủ gấp **$6.00$ lần**.
+   * **`mean_min_distance(points)`:**
+     * Công cụ đo khoảng cách lân cận nhỏ nhất trung bình nhằm đánh giá định lượng mức độ chống dồn cụm không gian.
+4. **Các tệp minh chứng đã lưu:**
    * Dữ liệu JSON chi tiết: [`anh/r3/results/a2_results.json`](../anh/r3/results/a2_results.json)
    * Bảng CSV quét $N$: [`anh/r3/results/a2_results_sweep_n.csv`](../anh/r3/results/a2_results_sweep_n.csv)
    * Bảng CSV quét $c_{\text{robust}}$: [`anh/r3/results/a2_results_sweep_c.csv`](../anh/r3/results/a2_results_sweep_c.csv)
