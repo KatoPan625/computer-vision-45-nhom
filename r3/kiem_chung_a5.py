@@ -166,13 +166,15 @@ def chay_kiem_chung_a5(
         )
         plt.tight_layout()
 
-        out_path = Path(__file__).resolve().parent / "r3_a5_distribution.png"
+        out_dir = Path(__file__).resolve().parent.parent / "anh" / "r3"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / "r3_a5_distribution.png"
         fig.savefig(out_path, dpi=200, bbox_inches="tight")
         plt.close(fig)
         print(f"Đã lưu biểu đồ phân bố điểm tại: {out_path}")
 
         # Lưu kết quả JSON để tiện kiểm tra
-        json_path = Path(__file__).resolve().parent / "r3_a5_results.json"
+        json_path = out_dir / "r3_a5_results.json"
         json_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
         print(f"Đã lưu kết quả đo đạc tại: {json_path}")
 

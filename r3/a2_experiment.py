@@ -33,7 +33,7 @@ if str(ROOT / "r1") not in sys.path:
 from r1.r1_harris import harris_classic
 from r3.anms import anms, grid_occupancy, top_n
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "anh" / "r3" / "results"
 
 
 def tao_anh_thi_nghiem(shape: tuple[int, int] = (320, 440)) -> np.ndarray:
