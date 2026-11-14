@@ -9,7 +9,7 @@ Cập nhật: 10/11/2026 (các điểm giao diện đã chốt, xem `docs/INTERF
 | 3 | Thang ảnh [0,1] và mode biên — **R2, R4, R5** | — | **Đã chốt**: `float64` [0,1], Gaussian `reflect`, đạo hàm `np.gradient` (INTERFACE mục 1–2) | Đã xử lý |
 | 4 | Dạng `seeds` và quy ước nhãn — **R4/R5** | — | **Đã chốt**: seed là pixel `(row, col)`, nhãn i = chỉ số seed; quy tắc phá hòa, lazy/frozen, boundary_mask ở INTERFACE mục 11–15 | Đã xử lý |
 | 5 | `grid_occupancy` — **R3** (A5) / giảng viên | Đề gọi là "hàm cho sẵn" nhưng không kèm mã | **Đã chốt** định nghĩa + mã tham chiếu lưới 10×10 (INTERFACE mục 10); thay nếu giảng viên cung cấp bản chính thức | Đã xử lý |
-| 6 | Tên notebook `bt1_<Nhom>.ipynb` — **cả nhóm / giảng viên** | Tên nhóm chính thức | File tạm tên `bt1_TEN_NHOM.ipynb` (ký tự `<>` không hợp lệ trên Windows); đổi tên khi xác nhận | 19/11 |
+| 6 | Tên notebook `bt1_<Nhom>.ipynb` — **cả nhóm** | — | **Đã chốt**: Nhóm K → `bt1_NhomK.ipynb` (14/11/2026) | Đã xử lý |
 | 7 | Hướng dẫn AI nội bộ — **đã cập nhật** | Yêu cầu hiện hành cho phép agent hỗ trợ toàn bộ phạm vi R1 | Đã bỏ gate tự viết/cell rỗng/prompt từng cell trong phần R1. Bản đề nguồn giữ nguyên. | Đã xử lý |
 | 8 | Công thức (1), (2), (4), (5) — **R1** | — | **Đã đối chiếu PDF gốc**: R1 khớp (1), (2); (4), (5) ghi lại trong INTERFACE mục 3, 8, 13 | Đã xử lý |
 | 9 | Quyền truy cập repo — **R1** | — | Đã mời R2–R5 vào `KatoPan625/computer-vision-45-nhom` (nhánh `main`); 2 lời mời đang chờ chấp nhận | 11/11 |

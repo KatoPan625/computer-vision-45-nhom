@@ -89,5 +89,5 @@ def grid_occupancy(points, img_shape, n_cells=10):
 15. `seed_sensitivity`: mỗi lần thử dịch từng seed `±jitter` px (số nguyên, `rng = np.random.default_rng(trial)`), cắt về trong ảnh; so với lần chạy gốc theo mục 14; trả mảng `int` đếm số lần đổi nhãn.
 
 **Nộp bài**
-16. Tên notebook tạm `bt1_TEN_NHOM.ipynb`; đổi thành `bt1_<tên nhóm>.ipynb` khi có tên nhóm chính thức.
+16. Tên notebook `bt1_NhomK.ipynb` (Nhóm K, chốt 14/11/2026).
 17. Quy trình: mỗi role làm nhánh riêng, mở PR vào `main`, R1 ghép notebook. Mỗi role chỉ sửa cell "CHỜ … BÀN GIAO" của mình.

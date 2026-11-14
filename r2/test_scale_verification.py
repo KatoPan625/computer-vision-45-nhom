@@ -176,7 +176,7 @@ def test_exported_images_preserve_shape_and_sixteen_bit_intensities(name, key):
 
 
 def test_notebook_embeds_current_r2_functions_and_saved_outputs():
-    notebook = json.loads((ROOT / "bt1_TEN_NHOM.ipynb").read_text(encoding="utf-8"))
+    notebook = json.loads((ROOT / "bt1_NhomK.ipynb").read_text(encoding="utf-8"))
     cells = {cell["id"]: cell for cell in notebook["cells"]}
     embedded = ast.parse("".join(cells["r2-implementation"]["source"]))
     module = ast.parse((ROOT / "r2/harris_laplace.py").read_text(encoding="utf-8"))
