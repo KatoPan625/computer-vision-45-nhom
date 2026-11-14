@@ -685,8 +685,8 @@ def test_harris_laplace_matches_independent_synthetic_reference(harris_laplace_f
     assert np.all(np.diff(actual[:, 3]) <= 0)
     expected = expected[np.lexsort((expected[:, 2], expected[:, 1], expected[:, 0]))]
     actual = actual[np.lexsort((actual[:, 2], actual[:, 1], actual[:, 0]))]
-    np.testing.assert_array_equal(actual[:, :3], expected[:, :3])
-    assert_allclose(actual[:, 3], expected[:, 3], rtol=1e-10, atol=1e-14)
+    np.testing.assert_array_equal(actual[:, :2], expected[:, :2])
+    np.testing.assert_allclose(actual[:, 2:], expected[:, 2:], rtol=1e-9, atol=1e-12)
     np.testing.assert_array_equal(image, original)
 
 

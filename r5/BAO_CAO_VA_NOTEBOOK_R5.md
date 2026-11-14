@@ -6,39 +6,42 @@
 ## 1. Danh sách các hàm tự cài đặt (R5.1 – R5.4)
 
 ### 1.1. Hàm `srg_step_frames` (R5.3)
-Trích xuất danh sách $N$ snapshot của ma trận nhãn `labels` tại các mốc tiến trình phát triển vùng (từ lúc chỉ có hạt giống $0\%$ đến khi phân đoạn toàn bộ ảnh $100\%$).
+Trích xuất danh sách $n\_frames$ snapshot của ma trận nhãn `labels` tại các mốc tiến trình phát triển vùng $k / n\_frames$ ($k = 1..n\_frames$, mốc cuối $100\%$). Hỗ trợ chuyển tiếp `**kwargs` (`connectivity`, `stale`, `tie`) cho `srg`.
 
 ```python
 def srg_step_frames(
     img: np.ndarray,
     seeds: Iterable[Coordinate],
-    n_frames: int = 5,
-    connectivity: int = 4,
-    stale: str = "lazy",
-    tie: str = "insertion",
+    n_frames: int = 8,
+    **kwargs,
 ) -> list[np.ndarray]:
-    """Phân đoạn ảnh bằng SRG và trích xuất các mốc tiến trình lan vùng."""
+    """Phân đoạn ảnh bằng SRG và trích xuất các mốc tiến trình lan vùng.
+    
+    Frame k được ghi nhận tại mốc k / n_frames (k = 1..n_frames), frame cuối = 100%.
+    """
     ...
 ```
 
 ### 1.2. Hàm `seed_sensitivity` (R5.4)
-Đo lường độ nhạy cảm của thuật toán phân đoạn khi rung lắc nhẹ vị trí hạt giống trong bán kính `jitter` qua `n_trials` lần chạy; trả về bản đồ nhiệt tần suất pixel bị đổi nhãn (giá trị thuộc $[0.0, 1.0]$).
+Đo lường độ nhạy cảm của thuật toán phân đoạn khi rung lắc nhẹ vị trí hạt giống trong bán kính `jitter` qua `n_trials` lần chạy; cố định ngẫu nhiên bên trong bằng `default_rng(trial)` (INTERFACE mục 15); trả về mảng số nguyên đếm số lần mỗi pixel bị đổi nhãn trên `n_trials` lần thử so với phân đoạn gốc.
 
 ```python
 def seed_sensitivity(
     img: np.ndarray,
     seeds: Iterable[Coordinate],
-    segment_fn: Callable[[np.ndarray, list[Coordinate]], np.ndarray] | None = None,
+    segment_fn: Callable[[np.ndarray, list[Coordinate]], np.ndarray],
     n_trials: int = 20,
-    jitter: int = 2,
-    random_state: int = 42,
+    jitter: int = 3,
 ) -> np.ndarray:
-    """Đo lường độ nhạy cảm của thuật toán phân đoạn ảnh khi dịch chuyển nhẹ hạt giống."""
+    """Đo lường độ nhạy cảm của thuật toán phân đoạn ảnh khi dịch chuyển nhẹ hạt giống.
+    
+    segment_fn bắt buộc. Trả về mảng int32 đếm số lần đổi nhãn trên n_trials.
+    """
     ...
 ```
 
 ### 1.3. Hàm `align_labels_by_seeds` (Hỗ trợ Kiểm chứng B3)
-Chuẩn hóa và ánh xạ lại ID nhãn dựa trên tọa độ hạt giống tương ứng để so sánh hình thái phân vùng thực chất khi đảo thứ tự danh sách hạt giống đầu vào.
+Chuẩn hóa và ánh xạ lại ID nhãn dựa trên tọa độ hạt giống tương ứng để so sánh hình thái phân vùng thực chất khi thay đổi thứ tự danh sách hạt giống đầu vào.
 
 ---
 
@@ -79,13 +82,16 @@ Chuẩn hóa và ánh xạ lại ID nhãn dựa trên tọa độ hạt giống 
   * **Frozen SRG (Cố định theo seed):** Độ chênh lệch $\Delta$ luôn được tính theo cường độ ban đầu của hạt giống $I(seed)$. Khi dải chuyển tiếp kéo dài, đường biên dừng lại sớm hơn tại vị trí cân bằng khoảng cách với hai hạt giống.
 
 ### Thí nghiệm B.2: Trực quan hóa diễn biến lan vùng (`srg_step_frames`)
-* Trích xuất thành công 6 khung hình tại các mốc tiến trình: $0\% \rightarrow 20\% \rightarrow 40\% \rightarrow 60\% \rightarrow 80\% \rightarrow 100\%$.
+* Trích xuất thành công 8 khung hình tại các mốc tiến trình chuẩn: $12.5\% \rightarrow 25.0\% \rightarrow 37.5\% \rightarrow 50.0\% \rightarrow 62.5\% \rightarrow 75.0\% \rightarrow 87.5\% \rightarrow 100.0\%$.
 * Minh họa trực quan quá trình hai mặt sóng phân đoạn lan tỏa từ hạt giống, chạm nhau tại ranh giới chuyển tiếp và lấp đầy toàn bộ không gian ảnh.
 
-### Thí nghiệm B.3: Bản đồ nhiệt độ nhạy hạt giống (`seed_sensitivity`)
-* **Thực nghiệm:** Thử nghiệm với $\text{jitter} = \pm 5 \text{ pixel}$, $n\_trials = 30$:
-  * **Chế độ Lazy:** $0 \text{ pixel}$ bị đổi nhãn (độ nhạy cực đại $0.00$). Lazy có độ bền vững (*robustness*) cực cao vì khi đã lan rộng qua hàng nghìn pixel, trung bình vùng $\mu$ triệt tiêu hoàn toàn sai số dịch chuyển vài pixel của hạt giống ban đầu.
-  * **Chế độ Frozen:** $48 \text{ pixel}$ bị đổi nhãn tại dải biên tranh chấp (độ nhạy cực đại $0.20$). Do cường độ $I(seed)$ thay đổi trực tiếp theo vị trí gieo hạt, làm xê dịch điểm cân bằng $|I(p) - I(seed_0)| = |I(p) - I(seed_1)|$.
+### Thí nghiệm B.3: Bản đồ nhiệt độ nhạy hạt giống (`seed_sensitivity`) & Quét Jitter
+* **Thực nghiệm chuẩn:** Thử nghiệm với $\text{jitter} = \pm 3 \text{ pixel}$, $n\_trials = 20$:
+  * **Chế độ Lazy:** $0 \text{ pixel}$ bị đổi nhãn (độ nhạy cực đại $0/20$). Lazy có độ bền vững (*robustness*) cực cao vì khi đã lan rộng qua hàng nghìn pixel, trung bình vùng $\mu$ triệt tiêu hoàn toàn sai số dịch chuyển vài pixel của hạt giống ban đầu.
+  * **Chế độ Frozen:** $48 \text{ pixel}$ bị đổi nhãn tại dải biên tranh chấp (độ nhạy cực đại $3/20$ lần). Do cường độ $I(seed)$ thay đổi trực tiếp theo vị trí gieo hạt, làm xê dịch điểm cân bằng $|I(p) - I(seed_0)| = |I(p) - I(seed_1)|$.
+* **Quét tham số Jitter ($1 \rightarrow 10$ pixel - Gợi ý Cặp 3, Đề mục 5.1.2):**
+  * **Lazy:** Số pixel đổi nhãn luôn giữ nguyên **0 pixel** trên toàn bộ dải quét $\text{jitter} \in [1, 10]$, minh chứng sự ổn định hình thái tuyệt đối trước nhiễu vị trí hạt giống.
+  * **Frozen:** Số pixel nhạy cảm tăng từng bước rõ rệt: $18 \text{ px}$ ($\text{jitter}=1, 2$) $\rightarrow 48 \text{ px}$ ($\text{jitter}=3, 4, 5$) $\rightarrow 71 \text{ px}$ ($\text{jitter} \ge 6$), tương ứng với biên độ xê dịch cường độ hạt giống khi rơi sâu hơn vào dải dốc gradient.
 
 ---
 
@@ -100,8 +106,11 @@ Chuẩn hóa và ánh xạ lại ID nhãn dựa trên tọa độ hạt giống 
 | **B4: Sai lệch Stack vs SRG ($T=20$)** | 2,561 | pixel ($11.86\%$) | SRG phân hoạch $100\%$ ảnh |
 | **B5: Sai lệch Insertion vs Raster (Ảnh phẳng)** | 1,159 | pixel ($48.29\%$) | Chứng minh vai trò của tie-breaking |
 | **Thí nghiệm B1: Lệch Lazy vs Frozen** | 78 | pixel ($0.36\%$) | Khác biệt cơ chế cập nhật trung bình |
-| **Thí nghiệm B3: Số pixel nhạy cảm (Lazy)** | **0** | pixel ($0.00\%$) | Rất bền vững trước nhiễu hạt giống |
-| **Thí nghiệm B3: Số pixel nhạy cảm (Frozen)** | **48** | pixel ($0.22\%$) | Nhạy cảm tại dải biên tranh chấp |
+| **Thí nghiệm B2: Số khung hình trích xuất** | 8 | frame | Các mốc $12.5\% \rightarrow 100\%$ |
+| **Thí nghiệm B3: Số pixel nhạy cảm (Lazy, jitter=3)** | **0** | pixel ($0.00\%$) | Bền vững tuyệt đối trước nhiễu hạt giống |
+| **Thí nghiệm B3: Số pixel nhạy cảm (Frozen, jitter=3)** | **48** | pixel ($0.22\%$) | Nhạy cảm tại dải biên tranh chấp |
+| **Quét Jitter: Lazy [1..10]** | **0** | pixel | Đường cong nằm ngang $0$ px |
+| **Quét Jitter: Frozen [1..10]** | **18 $\rightarrow$ 48 $\rightarrow$ 71** | pixel | Tăng đơn điệu theo độ rộng vùng rung |
 
 ---
 
@@ -118,6 +127,6 @@ Theo quy định đề bài: *"Cell thí nghiệm dùng AI phải có Markdown n
 > ```text
 > Viết mã trực quan hóa thí nghiệm phân đoạn SRG:
 > 1. Vẽ 4 panel so sánh Lazy vs Frozen và làm nổi bật các pixel sai khác bằng màu đỏ.
-> 2. Vẽ dãy 6 frames tiến trình lan vùng từ srg_step_frames.
-> 3. Vẽ heatmap từ ma trận seed_sensitivity với colormap inferno, hiển thị vòng tròn bán kính jitter quanh vị trí seed và colorbar chú thích tần suất đổi nhãn.
+> 2. Vẽ dãy 8 frames tiến trình lan vùng từ srg_step_frames tại các mốc 12.5% đến 100%.
+> 3. Vẽ heatmap từ ma trận seed_sensitivity với colormap inferno, hiển thị vòng tròn bán kính jitter quanh vị trí seed, colorbar đếm số lần đổi nhãn, và bổ sung đồ thị đường cong quét tham số jitter từ 1 đến 10 pixel đối chiếu Lazy vs Frozen.
 > ```
