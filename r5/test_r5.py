@@ -1,3 +1,4 @@
+import inspect
 from pathlib import Path
 import sys
 import unittest
@@ -31,56 +32,107 @@ class TestR5Tools(unittest.TestCase):
             dtype=np.uint8,
         )
         self.seeds = [(0, 0), (0, 4)]
+        self.segment_fn = lambda im, s: srg(im, s, connectivity=4, stale="lazy", tie="insertion")[0]
+
+    def test_signatures_and_defaults(self):
+        """Kiểm tra chữ ký và các giá trị mặc định theo đúng INTERFACE.md và đề mục 4.4."""
+        sig_step = inspect.signature(srg_step_frames)
+        params_step = sig_step.parameters
+        self.assertIn("img", params_step)
+        self.assertIn("seeds", params_step)
+        self.assertIn("n_frames", params_step)
+        self.assertEqual(params_step["n_frames"].default, 8)
+        self.assertTrue(any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params_step.values()))
+
+        sig_sens = inspect.signature(seed_sensitivity)
+        params_sens = sig_sens.parameters
+        self.assertIn("img", params_sens)
+        self.assertIn("seeds", params_sens)
+        self.assertIn("segment_fn", params_sens)
+        # segment_fn bắt buộc, không có giá trị mặc định
+        self.assertEqual(params_sens["segment_fn"].default, inspect.Parameter.empty)
+        self.assertEqual(params_sens["n_trials"].default, 20)
+        self.assertEqual(params_sens["jitter"].default, 3)
+        # Không có tham số random_state rời rạc
+        self.assertNotIn("random_state", params_sens)
 
     def test_step_frames_count_and_properties(self):
-        n_frames = 4
-        frames = srg_step_frames(self.image, self.seeds, n_frames=n_frames)
-        self.assertEqual(len(frames), n_frames)
+        """Kiểm tra số lượng frame mặc định là 8, frame đầu ≈12.5%, frame cuối = 100%."""
+        # Tạo ảnh kích thước đủ lớn để đo tỉ lệ frame đầu
+        large_img = np.zeros((40, 40), dtype=np.uint8)
+        large_img[:, :20] = 50
+        large_img[:, 20:] = 200
+        seeds = [(20, 5), (20, 35)]
 
-        # Kiểm tra shape
+        frames = srg_step_frames(large_img, seeds)  # mặc định n_frames=8
+        self.assertEqual(len(frames), 8)
+
+        # Kiểm tra shape và kiểu dữ liệu
         for f in frames:
-            self.assertEqual(f.shape, self.image.shape)
+            self.assertEqual(f.shape, large_img.shape)
             self.assertEqual(f.dtype, np.int32)
 
-        # Frame đầu tiên chỉ có các seed
-        self.assertEqual(np.count_nonzero(frames[0] >= 0), len(self.seeds))
-        self.assertEqual(frames[0][0, 0], 0)
-        self.assertEqual(frames[0][0, 4], 1)
+        # Frame đầu tiên (k=1): mốc ≈ 12.5% (1/8 tổng số pixel = 200 pixel)
+        labeled_first = np.count_nonzero(frames[0] >= 0)
+        ratio_first = labeled_first / large_img.size
+        self.assertAlmostEqual(ratio_first, 0.125, delta=0.02)
 
-        # Frame cuối cùng phải gán nhãn toàn bộ
+        # Frame cuối cùng: hoàn tất 100% pixel
         self.assertTrue(np.all(frames[-1] >= 0))
+        self.assertEqual(np.count_nonzero(frames[-1] >= 0), large_img.size)
 
-        # Số pixel được gán nhãn phải tăng đơn điệu
+        # Số pixel được gán nhãn phải tăng đơn điệu qua các frame
         labeled_counts = [np.count_nonzero(f >= 0) for f in frames]
         for i in range(len(labeled_counts) - 1):
             self.assertLessEqual(labeled_counts[i], labeled_counts[i + 1])
 
+        # Kiểm tra chuyển tiếp **kwargs vào srg (stale, tie, connectivity)
+        frames_kwargs = srg_step_frames(
+            self.image,
+            self.seeds,
+            n_frames=4,
+            connectivity=8,
+            stale="frozen",
+            tie="raster",
+        )
+        self.assertEqual(len(frames_kwargs), 4)
+        self.assertTrue(np.all(frames_kwargs[-1] >= 0))
+
     def test_step_frames_invalid_n_frames(self):
         with self.assertRaises(ValueError):
-            srg_step_frames(self.image, self.seeds, n_frames=1)
+            srg_step_frames(self.image, self.seeds, n_frames=0)
 
     def test_seed_sensitivity_output(self):
+        """Kiểm tra đầu ra seed_sensitivity là mảng số nguyên trong [0, n_trials]."""
         n_trials = 10
         sens = seed_sensitivity(
             self.image,
             self.seeds,
+            segment_fn=self.segment_fn,
             n_trials=n_trials,
             jitter=1,
-            random_state=42,
         )
         self.assertEqual(sens.shape, self.image.shape)
-        self.assertTrue(np.all(sens >= 0.0))
-        self.assertTrue(np.all(sens <= 1.0))
+        # Đầu ra phải là mảng số nguyên
+        self.assertTrue(np.issubdtype(sens.dtype, np.integer))
+        # Giá trị đếm số lần đổi nhãn nằm trong [0, n_trials]
+        self.assertTrue(np.all(sens >= 0))
+        self.assertTrue(np.all(sens <= n_trials))
 
         # Khi jitter = 0, kết quả phải bằng 0 trên toàn bộ ảnh
         zero_sens = seed_sensitivity(
             self.image,
             self.seeds,
+            segment_fn=self.segment_fn,
             n_trials=5,
             jitter=0,
-            random_state=42,
         )
-        np.testing.assert_array_equal(zero_sens, np.zeros_like(self.image, dtype=np.float64))
+        np.testing.assert_array_equal(zero_sens, np.zeros_like(self.image, dtype=np.int32))
+
+        # Tính tái lập (được cố định bên trong bởi rng = np.random.default_rng(trial))
+        sens1 = seed_sensitivity(self.image, self.seeds, self.segment_fn, n_trials=5, jitter=1)
+        sens2 = seed_sensitivity(self.image, self.seeds, self.segment_fn, n_trials=5, jitter=1)
+        np.testing.assert_array_equal(sens1, sens2)
 
     def test_align_labels_by_seeds(self):
         s1 = [(0, 0), (3, 4)]
@@ -89,13 +141,10 @@ class TestR5Tools(unittest.TestCase):
         labels1, _ = srg(self.image, s1)
         labels2, _ = srg(self.image, s2)
 
-        # Nếu chưa align, có thể khác biệt vì nhãn 0 và 1 bị hoán đổi
         aligned2 = align_labels_by_seeds(labels2, s2, s1)
 
-        # Sau khi align, trên ảnh này kết quả phân vùng hai nửa phải tương ứng nhau
         self.assertEqual(aligned2[0, 0], labels1[0, 0])
         self.assertEqual(aligned2[3, 4], labels1[3, 4])
-        # Đo số pixel khác nhau thực chất
         diff_pixels = int(np.count_nonzero(labels1 != aligned2))
         self.assertIsInstance(diff_pixels, int)
 

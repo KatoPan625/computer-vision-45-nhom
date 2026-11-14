@@ -3,8 +3,8 @@ Tổng số pixel ảnh,21600,pixel
 Số pixel lệch giữa Lazy và Frozen,78,pixel (0.36%)
 Số pixel nhạy cảm ở chế độ Lazy,0,pixel (0.00%)
 Số pixel nhạy cảm ở chế độ Frozen,48,pixel (0.22%)
-Độ nhạy cực đại (Lazy),0.0000,Tần suất đổi nhãn cao nhất
-Độ nhạy cực đại (Frozen),0.2000,Tần suất đổi nhãn cao nhất
+Độ nhạy cực đại (Lazy),0/20,Số lần đổi nhãn cao nhất
+Độ nhạy cực đại (Frozen),3/20,Số lần đổi nhãn cao nhất
 
 Độ lệch vị trí Seed (Offset X),Số pixel lệch Lazy-Frozen,Tỉ lệ lệch (%)
 -20,78,0.36%
@@ -16,3 +16,11 @@ Số pixel nhạy cảm ở chế độ Frozen,48,pixel (0.22%)
 10,48,0.22%
 15,25,0.12%
 20,25,0.12%
+
+Bán kính Jitter (px),Pixel nhạy cảm Lazy,Pixel nhạy cảm Frozen
+1,0,18
+2,0,18
+3,0,48
+5,0,48
+8,0,48
+10,0,71

@@ -49,29 +49,30 @@ except ImportError:
 def srg_step_frames(
     img: np.ndarray,
     seeds: Iterable[Coordinate],
-    n_frames: int = 5,
-    connectivity: int = 4,
-    stale: str = "lazy",
-    tie: str = "insertion",
+    n_frames: int = 8,
+    **kwargs,
 ) -> list[np.ndarray]:
     """Phân đoạn ảnh bằng SRG và trích xuất các mốc tiến trình lan vùng.
 
     Tham số:
         img: Ảnh xám đầu vào (2 chiều).
         seeds: Danh sách tọa độ hạt giống (row, col).
-        n_frames: Số lượng khung hình nhãn cần trích xuất (tối thiểu 2).
-        connectivity: Kiểu liên thông lân cận (4 hoặc 8).
-        stale: 'lazy' (cập nhật delta theo trung bình động) hoặc 'frozen' (theo seed).
-        tie: Quy tắc phá hòa ('insertion', 'raster', 'random').
+        n_frames: Số lượng khung hình nhãn cần trích xuất (mặc định 8, tối thiểu 1).
+        **kwargs: Chuyển tiếp cho srg (connectivity=4, stale='lazy', tie='insertion').
 
     Trả về:
         Danh sách n_frames ma trận nhãn (mỗi ma trận có shape bằng ảnh đầu vào, int32).
+        Frame k được ghi nhận tại mốc k/n_frames (k = 1..n_frames), frame cuối = 100%.
         Các pixel chưa được gán nhãn ở các frame trung gian mang giá trị -1.
-        Frame đầu tiên là trạng thái ban đầu (chỉ có seeds).
-        Frame cuối cùng là trạng thái phân đoạn hoàn tất (mọi pixel >= 0).
     """
-    if n_frames < 2:
-        raise ValueError("n_frames phải >= 2 để thể hiện được tiến trình phát triển")
+    if n_frames < 1:
+        raise ValueError("n_frames phải >= 1 để thể hiện được tiến trình phát triển")
+
+    connectivity = kwargs.pop("connectivity", 4)
+    stale = kwargs.pop("stale", "lazy")
+    tie = kwargs.pop("tie", "insertion")
+    if kwargs:
+        raise TypeError(f"srg_step_frames() nhận tham số không hợp lệ: {list(kwargs.keys())}")
 
     image = _as_gray_image(img)
     seed_points = _normalize_seeds(seeds, image.shape)
@@ -96,20 +97,21 @@ def srg_step_frames(
         means[label] = seed_values[label] = val
         counts[label] = 1
 
-    # Tính các mốc gán nhãn cần lưu frame (tính theo tổng số pixel đã gán)
-    # Frame 0: num_seeds
-    # Frame n_frames - 1: total_pixels
+    # Các mốc tiến trình k / n_frames với k = 1..n_frames (frame cuối = 100%)
     milestones = [
-        int(round(num_seeds + k * (total_pixels - num_seeds) / (n_frames - 1)))
-        for k in range(n_frames)
+        int(round(k * total_pixels / n_frames))
+        for k in range(1, n_frames + 1)
     ]
-    # Đảm bảo mốc cuối cùng chính xác là total_pixels
     milestones[-1] = total_pixels
 
     frames: list[np.ndarray] = []
-    # Lưu frame 0 ngay tại hạt giống
-    frames.append(labels.copy())
-    next_milestone_idx = 1
+    next_milestone_idx = 0
+    assigned_pixels = num_seeds
+
+    # Nếu số lượng hạt giống ban đầu đã đạt hoặc vượt mốc đầu tiên
+    while next_milestone_idx < n_frames - 1 and assigned_pixels >= milestones[next_milestone_idx]:
+        frames.append(labels.copy())
+        next_milestone_idx += 1
 
     random_rank: dict[int, int] = {}
     if tie == "random":
@@ -167,8 +169,6 @@ def srg_step_frames(
         for nr, nc in _neighbors(row, col, image.shape, connectivity):
             push_candidate(nr, nc)
 
-    assigned_pixels = num_seeds
-
     while heap:
         stored_delta, _, _, row, col, stored_owner, version = heapq.heappop(heap)
         if labels[row, col] >= 0 or not active[row, col] or versions[row, col] != version:
@@ -191,7 +191,7 @@ def srg_step_frames(
         means[curr_owner] += (image[row, col] - means[curr_owner]) / counts[curr_owner]
         assigned_pixels += 1
 
-        # Kiểm tra mốc tiến trình
+        # Ghi nhận frame khi đạt mốc tiến trình
         while next_milestone_idx < n_frames - 1 and assigned_pixels >= milestones[next_milestone_idx]:
             frames.append(labels.copy())
             next_milestone_idx += 1
@@ -202,77 +202,76 @@ def srg_step_frames(
     if np.any(labels < 0):
         raise RuntimeError("SRG không thể gán nhãn toàn bộ ảnh; kiểm tra liên thông và hạt giống")
 
-    # Lưu frame cuối cùng (hoàn chỉnh)
-    frames.append(labels.copy())
+    # Lưu frame cuối cùng (100% hoàn tất) và bảo đảm đủ n_frames
+    while len(frames) < n_frames:
+        frames.append(labels.copy())
+
     return frames
 
 
 def seed_sensitivity(
     img: np.ndarray,
     seeds: Iterable[Coordinate],
-    segment_fn: Callable[[np.ndarray, list[Coordinate]], np.ndarray] | None = None,
+    segment_fn: Callable[[np.ndarray, list[Coordinate]], np.ndarray],
     n_trials: int = 20,
-    jitter: int = 2,
-    random_state: int = 42,
+    jitter: int = 3,
 ) -> np.ndarray:
     """Đo lường độ nhạy cảm của thuật toán phân đoạn ảnh khi dịch chuyển nhẹ hạt giống.
 
     Tham số:
         img: Ảnh xám đầu vào.
         seeds: Danh sách tọa độ hạt giống gốc.
-        segment_fn: Hàm nhận (img, seeds) và trả về nhãn labels (mặc định dùng srg lazy).
-        n_trials: Số lần chạy lặp lại với các hạt giống bị nhiễu.
-        jitter: Bán kính rung lắc tối đa xung quanh tọa độ gốc (|dr| <= jitter, |dc| <= jitter).
-        random_state: Seed cho bộ sinh số ngẫu nhiên để tái lập kết quả.
+        segment_fn: Hàm nhận (img, seeds) và trả về nhãn labels (bắt buộc).
+        n_trials: Số lần chạy lặp lại với các hạt giống bị nhiễu (mặc định 20).
+        jitter: Bán kính rung lắc tối đa xung quanh tọa độ gốc (|dr| <= jitter, |dc| <= jitter, mặc định 3).
 
     Trả về:
-        Bản đồ nhiệt độ nhạy 2 chiều dạng float64, cùng kích thước ảnh.
-        Giá trị tại mỗi pixel thuộc [0.0, 1.0], thể hiện tỉ lệ số lần pixel bị đổi nhãn
-        so với kết quả của hạt giống gốc.
+        Mảng số nguyên 2 chiều (int32) cùng kích thước ảnh, đếm số lần mỗi pixel
+        bị đổi nhãn trên n_trials lần thử so với kết quả của hạt giống gốc.
     """
+    if n_trials < 1:
+        raise ValueError("n_trials phải >= 1")
+    if jitter < 0:
+        raise ValueError("jitter phải >= 0")
+
     image = _as_gray_image(img)
     base_seeds = _normalize_seeds(seeds, image.shape)
     height, width = image.shape
 
-    if segment_fn is None:
-        def segment_fn(im: np.ndarray, s: list[Coordinate]) -> np.ndarray:
-            res, _ = srg(im, s, connectivity=4, stale="lazy", tie="insertion")
-            return res
-
     # Chạy cơ sở với hạt giống gốc
-    base_labels = segment_fn(image, base_seeds)
+    base_res = segment_fn(image, base_seeds)
+    base_labels = base_res[0] if isinstance(base_res, tuple) else base_res
     if base_labels.shape != image.shape:
         raise ValueError("Kết quả từ segment_fn không khớp kích thước ảnh")
 
-    rng = np.random.default_rng(random_state)
-    diff_counts = np.zeros(image.shape, dtype=np.int64)
+    diff_counts = np.zeros(image.shape, dtype=np.int32)
 
-    for _ in range(n_trials):
-        # Nhiễu hạt giống
+    for trial in range(n_trials):
+        rng = np.random.default_rng(trial)
         perturbed_seeds: list[Coordinate] = []
         used_coords = set()
         for r, c in base_seeds:
-            # Thử tối đa 20 lần để tìm điểm lân cận hợp lệ chưa bị trùng
-            chosen_coord = (r, c)
-            for _ in range(20):
-                dr = int(rng.integers(-jitter, jitter + 1))
-                dc = int(rng.integers(-jitter, jitter + 1))
-                nr = int(np.clip(r + dr, 0, height - 1))
-                nc = int(np.clip(c + dc, 0, width - 1))
-                if (nr, nc) not in used_coords:
-                    chosen_coord = (nr, nc)
-                    break
+            if jitter == 0:
+                chosen_coord = (r, c)
+            else:
+                chosen_coord = (r, c)
+                for _ in range(50):
+                    dr = int(rng.integers(-jitter, jitter + 1))
+                    dc = int(rng.integers(-jitter, jitter + 1))
+                    nr = int(np.clip(r + dr, 0, height - 1))
+                    nc = int(np.clip(c + dc, 0, width - 1))
+                    if (nr, nc) not in used_coords:
+                        chosen_coord = (nr, nc)
+                        break
             used_coords.add(chosen_coord)
             perturbed_seeds.append(chosen_coord)
 
-        # Chạy phân đoạn với hạt giống đã nhiễu
-        trial_labels = segment_fn(image, perturbed_seeds)
-        # Seed thứ i vẫn tương ứng với nhãn i
+        trial_res = segment_fn(image, perturbed_seeds)
+        trial_labels = trial_res[0] if isinstance(trial_res, tuple) else trial_res
         diff_mask = (trial_labels != base_labels)
-        diff_counts += diff_mask.astype(np.int64)
+        diff_counts += diff_mask.astype(np.int32)
 
-    sensitivity_map = diff_counts.astype(np.float64) / float(n_trials)
-    return sensitivity_map
+    return diff_counts
 
 
 def align_labels_by_seeds(
@@ -282,14 +281,13 @@ def align_labels_by_seeds(
 ) -> np.ndarray:
     """Ánh xạ lại các nhãn trong source_labels theo vị trí hạt giống tương ứng trong target_seeds.
 
-    Giúp so sánh kết quả phân đoạn khi thứ tự danh sách hạt giống bị đảo lộn (Kiểm chứng B3),
+    Giúp so sánh kết quả phân đoạn khi thay đổi thứ tự hạt giống (Kiểm chứng B3),
     tránh việc đếm sai chỉ vì ID số nguyên của nhãn bị hoán đổi.
     """
     if len(source_seeds) != len(target_seeds):
         raise ValueError("Số lượng hạt giống phải bằng nhau")
 
-    # Tìm ánh xạ từ nhãn nguồn (source_idx) sang nhãn đích (target_idx)
-    # sao cho source_seeds[source_idx] == target_seeds[target_idx]
+    # Tìm ánh xạ từ nhãn nguồn (src_idx) sang nhãn đích (tgt_idx)
     mapping = {}
     for src_idx, src_pt in enumerate(source_seeds):
         if src_pt not in target_seeds:
